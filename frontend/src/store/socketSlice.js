@@ -23,31 +23,30 @@ export const { setConnected, setDisconnected } = socketSlice.actions;
 // ✅ Connect to Socket.IO server
 export const connectSocket =
   (url = `${import.meta.env.VITE_BASE_URL}`, token) =>
-  (dispatch) => {
-    if (!socket) {
-      console.log("🧠 Initializing socket...");
-      socket = io(url, {
-        transports: ["websocket", "polling"],
-        withCredentials: true,
-        auth: { token },
-      });
+    (dispatch) => {
+      if (!socket) {
+        console.log("🧠 Initializing socket...");
+        socket = io(url, {
+          transports: ["websocket", "polling"],
+          withCredentials: true,
+          auth: { token },
+        });
 
-      socket.on("connect", () => {
-        // alert("Socket connected");
-        console.log("✅ Connected to Socket.IO:", socket.id);
-        dispatch(setConnected());
-      });
+        socket.on("connect", () => {
+          console.log("✅ Connected to Socket.IO:", socket.id);
+          dispatch(setConnected());
+        });
 
-      socket.on("disconnect", (reason) => {
-        console.log("❌ Disconnected from server:", reason);
-        dispatch(setDisconnected());
-      });
+        socket.on("disconnect", (reason) => {
+          console.log("❌ Disconnected from server:", reason);
+          dispatch(setDisconnected());
+        });
 
-      socket.on("connect_error", (err) => {
-        console.error("⚠️ Socket connection error:", err.message);
-      });
-    }
-  };
+        socket.on("connect_error", (err) => {
+          console.error("⚠️ Socket connection error:", err.message);
+        });
+      }
+    };
 
 // ✅ Disconnect Socket.IO
 export const disconnectSocket = () => (dispatch) => {
@@ -72,7 +71,6 @@ export const sendMessage = (eventName, message) => () => {
 export const receiveMessage = (eventName, callback) => () => {
   if (socket) {
     console.log("socket of receive ", socket, eventName, callback);
-    // socket.off(eventName); // prevent duplicate listeners
     // remove same callback (prevents duplicates)
     socket.off(eventName, callback);
 
@@ -83,3 +81,15 @@ export const receiveMessage = (eventName, callback) => () => {
 };
 
 export default socketSlice.reducer;
+
+// ✅ Remove listener
+const offMessage = (eventName, callback) => () => {
+  if (!socket) return;
+
+  if (callback) {
+    socket.off(eventName, callback);
+  } else {
+    socket.off(eventName);
+  }
+};
+export { offMessage }

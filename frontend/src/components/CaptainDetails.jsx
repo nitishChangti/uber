@@ -1,14 +1,11 @@
 import React from "react";
 import { driverPersonImg } from "../assets/index";
-// import { captain } from '../store/store.js';
-
 import { useSelector } from "react-redux";
-function CaptainDetails({ todayEarnings }) {
-  const captainData = useSelector((state) => state.captain.captainData);
-  const earnings = useSelector((state) => state.captain.earnings);
+function CaptainDetails() {
+  const captain = useSelector((state) => state?.captain);
+  const captainData = captain?.captainData;
   const displayTodayEarning =
-    earnings.today != "undefined" ? earnings.today : todayEarnings;
-  console.log("Captain Data from Redux:", captainData);
+    captain?.earnings?.today != "undefined" ? captain?.earnings?.today : 0;
 
   return (
     <div>

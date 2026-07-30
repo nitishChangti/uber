@@ -1,5 +1,5 @@
 import React from "react";
-import { driverPersonImg, uberCarIcon } from "../assets/index";
+import { driverPersonImg } from "../assets/index";
 const RidePopUp = ({
   ride,
   setRidePopUpPanel,

@@ -9,6 +9,7 @@ import sendMessageToSocketId from "../socket.js";
 import Ride from "../models/ride.models.js";
 import User from "../models/user.models.js";
 import Captain from "../models/Captain.models.js";
+
 // Create a new ride
 const createNewRide = asyncHandler(async (req, res, next) => {
   console.log("Create New Ride Request Body:", req.body);
@@ -40,7 +41,7 @@ const createNewRide = asyncHandler(async (req, res, next) => {
     const captainsInTheRadius = await getCaptainsInTheRadius(
       pickupCoordinated.lat,
       pickupCoordinated.lng,
-      150 // radius in km
+      150, // radius in km
     );
     console.log("Captains in the radius:", captainsInTheRadius);
     // You can now notify these captains about the new ride request
@@ -61,6 +62,7 @@ const createNewRide = asyncHandler(async (req, res, next) => {
     return res.status(500).json({ message: "Server error" });
   }
 });
+
 const getFareRide = asyncHandler(async (req, res) => {
   console.log("Calculating fare", req.query);
   try {
@@ -78,7 +80,7 @@ const getFareRide = asyncHandler(async (req, res) => {
     return res
       .status(200)
       .json(
-        new ApiResponse(200, { fare }, "Fare calculated successfully", true)
+        new ApiResponse(200, { fare }, "Fare calculated successfully", true),
       );
   } catch (err) {
     console.error(err);
@@ -222,7 +224,7 @@ const finishRide = asyncHandler(async (req, res) => {
   await User.findByIdAndUpdate(
     ride.user._id,
     { $push: { rideHistory: ride._id } },
-    { new: true }
+    { new: true },
   );
 
   console.log("Ride added to user history");
@@ -236,7 +238,7 @@ const finishRide = asyncHandler(async (req, res) => {
       $push: { rideHistory: ride._id },
       $inc: { totalEarnings: captainShare }, // add earning
     },
-    { new: true }
+    { new: true },
   );
 
   console.log("Ride added to captain history + earnings updated");

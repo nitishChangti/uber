@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import "remixicon/fonts/remixicon.css";
 import { map, uberCarIcon } from "../assets/index";
 import { useLocation } from "react-router-dom";
@@ -11,12 +11,14 @@ const Riding = () => {
   const location = useLocation();
   const rideData = location.state?.rideData;
 
-  dispatch(
-    receiveMessage("ride-finished", (payload) => {
+  useEffect(() => {
+    dispatch(
+      receiveMessage("ride-finished", (payload) => {
       console.log("🏁 Ride finished notification received:", payload);
-      navigate("/home");
-    })
-  );
+      navigate("/home", { replace: true, state: { rideCompleted: true } });
+      })
+    );
+  }, [dispatch, navigate]);
 
   console.log("RideData:", rideData);
   console.log("Captain:", rideData?.captain);
@@ -68,8 +70,6 @@ const Riding = () => {
           </div>
           <button
             onClick={() => {
-              setVehicleFound(true);
-              setConfirmRidePanel(false);
             }}
             className="w-full h-12 rounded-xl bg-emerald-400 text-xl font-semibold"
           >

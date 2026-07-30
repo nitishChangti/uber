@@ -3,6 +3,8 @@ import { createSlice } from "@reduxjs/toolkit";
 const initialState = {
   captainData: null,
   status: false,
+  loading: true,
+  error: null,
   earnings: {
     today: 0,
     weekly: 0,
@@ -17,18 +19,16 @@ const captainSlice = createSlice({
   reducers: {
     login: (state, action) => {
       state.status = true;
-      state.captainData = action.payload;
+      state.captainData = action.payload.captain;
+  state.earnings = action.payload.earnings;
       state.loading = false;
       state.error = null;
-      localStorage.setItem("capAuth", JSON.stringify(true));
-      console.log(state.captainData);
-    },
+      },
     logout: (state, action) => {
       state.status = false;
       state.captainData = null;
       state.loading = false;
       state.error = null;
-      localStorage.removeItem("capAuth");
     },
     setLoading: (state, action) => {
       state.loading = action.payload;
@@ -42,8 +42,7 @@ const captainSlice = createSlice({
       state.captainData = action.payload;
       state.loading = false;
       state.error = null;
-      localStorage.setItem("capAuth", JSON.stringify(true));
-    },
+     },
     setCaptain: (state, action) => {
       state.status = true;
       state.captainData = action.payload;
@@ -56,15 +55,13 @@ const captainSlice = createSlice({
     // -------------------------------------------------
     setEarnings: (state, action) => {
       state.earnings = { ...action.payload };
-      console.log("set earning is", state.earnings);
-    },
+     },
 
     // -------------------------------------------------
     // ⭐ NEW: Add earning after finishing a ride
     // -------------------------------------------------
     addEarning: (state, action) => {
       const amount = action.payload;
-
       state.earnings.today += amount;
       state.earnings.weekly += amount;
       state.earnings.monthly += amount;

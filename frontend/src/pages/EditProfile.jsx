@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setUser } from "../store/authSlice";
@@ -26,16 +25,15 @@ export default function EditProfile() {
         form,
         {
           withCredentials: true,
-        }
+        },
       );
 
-      console.log("Updated User:", res.data.data);
+      // console.log("Updated User:", res.data.data);
 
       // Update Redux Store
       dispatch(setUser(res.data.data));
 
       // Optional: Show success alert
-      // alert("Profile updated successfully!");
       console.log("Profile updated successfully!");
 
       // Redirect
@@ -44,9 +42,7 @@ export default function EditProfile() {
       console.log("Profile update error:", error);
 
       if (error.response?.data?.message)
-        // alert(error.response.data.message);
         console.log(error.response.data.message);
-      // alert("Something went wrong while updating your profile.");
       else console.log("Something went wrong while updating your profile.");
     }
   };

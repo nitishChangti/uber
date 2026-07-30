@@ -26,8 +26,11 @@ const getDistanceTime = async (origin, destination) => {
       return `${loc.lat},${loc.lng}`;
     };
 
-    const originCoords = await geocode(origin);
-    const destinationCoords = await geocode(destination);
+    // 🚀 Run both geocode HTTP requests concurrently in parallel
+    const [originCoords, destinationCoords] = await Promise.all([
+      geocode(origin),
+      geocode(destination),
+    ]);
     console.log(
       "Origin Coords:",
       originCoords,

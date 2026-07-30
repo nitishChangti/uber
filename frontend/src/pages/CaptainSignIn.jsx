@@ -4,12 +4,10 @@ import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import {
-  login as capLogin,
-  logout as capLogout,
-} from "../store/captainAuthSlice";
+import { login as capLogin } from "../store/captainAuthSlice";
 import { captainService } from "../service/captainService";
-import { connectSocket, disconnectSocket } from "../store/socketSlice.js";
+import { connectSocket } from "../store/socketSlice.js";
+
 const CaptainSignIn = () => {
   const {
     register,
@@ -30,7 +28,12 @@ const CaptainSignIn = () => {
         console.log(res.data.data.captain);
         const captainData = res.data.data.captain;
         console.log(captainData);
-        dispatch(capLogin(captainData));
+        dispatch(
+          capLogin({
+            captain: res.data.data.captain,
+            earnings: res.data.data.earnings,
+          }),
+        );
         dispatch(connectSocket(`${import.meta.env.VITE_BASE_URL}`));
         navigate("/captain-home");
       } else {

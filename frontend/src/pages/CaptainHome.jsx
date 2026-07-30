@@ -1,24 +1,20 @@
-import React, { use, useState } from "react";
-import { useRef } from "react";
+import React, { useState, useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import "remixicon/fonts/remixicon.css";
-import { map, uberCarIcon, logo, driverPersonImg } from "../assets/index";
+import { logo } from "../assets/index";
 import CaptainDetails from "../components/CaptainDetails";
 import RidePopUp from "../components/RidePopUp";
 import ConfirmRidePopUp from "../components/ConfirmRidePopUp";
-import { sendMessage, receiveMessage } from "../store/socketSlice";
+import { sendMessage, receiveMessage, offMessage } from "../store/socketSlice";
 import { useSelector } from "react-redux";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import {
-  logout as storeCaptainLogout,
-  setEarnings,
-} from "../store/captainAuthSlice.js";
-import { captainService } from "../service/captainService.jsx";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import CaptainLiveTracking from "../components/CaptainLiveTracking.jsx";
+import useCaptainLocation from "../hooks/useCaptainLocation";
+import { captainService } from "../service/captainService.jsx";
+
 const CaptainHome = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -29,111 +25,38 @@ const CaptainHome = () => {
   const [ride, setRide] = useState(null);
   const captain = useSelector((state) => state.captain.captainData);
   const { isConnected } = useSelector((state) => state.socket);
-  const [TodayEarning, setTodayEarning] = useState(null);
+  const TodayEarning = useSelector((state) => state.captain.earnings.today);
   const [showConnectionStatus, setShowConnectionStatus] = useState(false);
+
+  useCaptainLocation(captain?._id, isConnected);
+
   useEffect(() => {
-    if (!captain?._id) return;
+    if (!captain?._id || !isConnected) return;
 
-    if (isConnected) {
-      console.log("✅ Joining socket room for captain:", captain._id);
-      dispatch(
-        sendMessage("join", { userType: "captain", userId: captain._id })
-      );
-    } else {
-      console.log("⏳ Waiting for socket connection or captain data...");
-    }
-    // ✅ Listen for incoming rides
-    //   console.log("✅ Socket ready. Listening for new rides...");
-    //   dispatch(
-    //     receiveMessage("new-ride", (payload) => {
-    //       console.log("🚗 New ride received from server:", payload);
-    //       // You can trigger a popup, sound, or state update here
-    //     })
-    //   );
-    if (!navigator.geolocation) {
-      console.error("❌ Geolocation not supported");
-      return;
-    }
-
-    const updateLocation = () => {
-      navigator.geolocation.getCurrentPosition((position) => {
-        console.log("📍 Location retrieved:", position.coords);
-
-        const data = {
-          userId: captain._id,
-          location: {
-            type: "Point",
-            coordinates: [position.coords.longitude, position.coords.latitude],
-          },
-        };
-        console.log("📤 Sending location update:", data);
-        dispatch(sendMessage("update-location-captain", data));
-      });
-    };
-
-    const locationInterval = setInterval(updateLocation, 10000);
-    updateLocation();
-
-    return () => clearInterval(locationInterval); // ✅ cleanup to prevent memory leaks
-  }, [isConnected, captain, dispatch]);
+    dispatch(
+      sendMessage("join", {
+        userType: "captain",
+        userId: captain._id,
+      }),
+    );
+  }, [isConnected, captain?._id, dispatch]);
 
   // 👇 separate effect, not mixed with location/join logic
   useEffect(() => {
     if (!isConnected) return;
-    console.log("✅ Socket ready. Listening for new rides...");
 
-    dispatch(
-      receiveMessage("new-ride", (data) => {
-        console.log("🚗 New ride received from server:", data);
-        setRide(data);
-        setRidePopUpPanel(true);
-        // alert("🚕 New ride received!"); // test visual cue
-        console.log(`"🚕 New ride received!"`);
-      })
-    );
+    const handleNewRide = (data) => {
+      console.log("New ride:", data);
+      setRide(data);
+      setRidePopUpPanel(true);
+    };
+
+    dispatch(receiveMessage("new-ride", handleNewRide));
+
+    return () => {
+      dispatch(offMessage("new-ride", handleNewRide));
+    };
   }, [isConnected, dispatch]);
-
-  useEffect(() => {
-    console.log(
-      "⚡ useEffect triggered | captain:",
-      captain?._id,
-      "connected:",
-      isConnected
-    );
-
-    if (!captain?._id) return console.log("⛔ captain._id missing");
-    if (!isConnected) return console.log("⛔ socket not connected");
-
-    async function loadEarnings() {
-      console.log("📡 Calling earnings API...");
-      try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BASE_URL}/captains/earnings`,
-          { withCredentials: true }
-        );
-        console.log("res", res.data.data);
-        console.log("Today earning:", res.data.data.todayEarning);
-        setTodayEarning(res.data.data.todayEarning);
-        dispatch(
-          setEarnings({
-            today: res.data.data.todayEarning,
-            weekly: res.data.data.weeklyEarning,
-            monthly: res.data.data.monthlyEarning,
-            total: res.data.data.totalEarning,
-          })
-        );
-        console.log(TodayEarning);
-      } catch (err) {
-        console.log("Earning fetch error", err);
-      }
-    }
-
-    loadEarnings();
-  }, [isConnected, captain?._id]);
-
-  // const captainData = useSelector((state) => state.captain.captainData);
-
-  // console.log("Captain Data from Redux:", captainData);
 
   useGSAP(() => {
     if (ridePopUpPanel) {
@@ -159,33 +82,11 @@ const CaptainHome = () => {
     }
   }, [confirmRidePopUpPanel]);
 
-  async function logout() {
-    try {
-      const res = await captainService.logOut();
-      console.log(res);
-      if (res.status === 200) {
-        dispatch(storeCaptainLogout());
-        navigate("/login");
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  }
-
   async function confirmRide() {
     try {
       console.log("this is a confirm func is being called");
-      const res = await axios.post(
-        `${import.meta.env.VITE_BASE_URL}/rides/confirm`,
-        {
-          rideId: ride._id,
-          captainId: captain._id,
-        },
-        {
-          withCredentials: true,
-        }
-      );
-      console.log(res);
+      const res = await captainService.confirmRide(ride._id)
+      // console.log(res);
     } catch (error) {
       console.log("the error in confirm ride func");
       console.log(error);
@@ -250,7 +151,7 @@ const CaptainHome = () => {
                   type: "Point",
                   coordinates: [coords.lng, coords.lat],
                 },
-              })
+              }),
             );
           }}
         />
@@ -258,14 +159,14 @@ const CaptainHome = () => {
 
       {/* here make h-2/5 for section2 and for section1 h-1/2  */}
       <div className="w-full h-2/5 p-4">
-        <CaptainDetails todayEarnings={TodayEarning} />
+        <CaptainDetails />
       </div>
       <div
         ref={ridePopUpPanelRef}
         className="w-full py-5 px-2 fixed bottom-0 translate-y-full z-10 bg-white"
       >
         <h1
-          onClick={(e) => {
+          onClick={() => {
             setRidePopUpPanel(false);
           }}
           className="h-fit text-4xl text-center"
@@ -285,9 +186,6 @@ const CaptainHome = () => {
         className="w-full h-screen py-5 px-2 fixed bottom-0 translate-y-full z-10 bg-white"
       >
         <h1
-          // onClick={(e) => {
-          //     setConfirmRidePopUpPanel(false)
-          // }}
           className="h-fit text-4xl text-center"
         >
           <i className="ri-arrow-down-s-line"></i>

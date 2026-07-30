@@ -1,21 +1,15 @@
 import React from "react";
 import { uberAutoIcon, uberCarIcon, uberMotorIcon } from "../assets";
-const VehiclePanel = ({
-  setVehiclePanel,
-  setConfirmRidePanel,
-  fare,
-  createRide,
-  vehicleType,
-  setVehicleType,
-}) => {
+const VehiclePanel = ({ dispatchOfReducer, fare }) => {
   return (
     <>
       <h2 className="w-full text-2xl font-semibold mb-4">Choose a Vehicle</h2>
       <div
         onClick={() => {
-          setVehiclePanel(false);
-          setConfirmRidePanel(true);
-          setVehicleType("car");
+          dispatchOfReducer({
+            type: "VEHICLE_SELECTED",
+            payload: "car",
+          });
         }}
         className="w-full flex p-4 gap-4 items-center active:border-black border-gray-300  mb-2 border-2 rounded-xl"
       >
@@ -37,9 +31,10 @@ const VehiclePanel = ({
 
       <div
         onClick={() => {
-          setVehiclePanel(false);
-          setConfirmRidePanel(true);
-          setVehicleType("bike");
+          dispatchOfReducer({
+            type: "VEHICLE_SELECTED",
+            payload: "bike",
+          });
         }}
         className="w-full flex p-4 gap-4 items-center  active:border-black border-gray-300  mb-2 border-2 rounded-xl"
       >
@@ -64,9 +59,10 @@ const VehiclePanel = ({
       </div>
       <div
         onClick={() => {
-          setVehiclePanel(false);
-          setConfirmRidePanel(true);
-          setVehicleType("auto");
+          dispatchOfReducer({
+            type: "VEHICLE_SELECTED",
+            payload: "auto",
+          });
         }}
         className="w-full flex p-4 gap-4 items-center  active:border-black border-gray-300  mb-2 border-2 rounded-xl"
       >

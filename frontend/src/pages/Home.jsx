@@ -1,11 +1,5 @@
-import React, { use, useEffect, useState } from "react";
-import {
-  map,
-  logo,
-  uberCarIcon,
-  uberMotorIcon,
-  uberAutoIcon,
-} from "../assets/index";
+import React, { useEffect, useState, useReducer } from "react";
+import { logo } from "../assets/index";
 import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -15,84 +9,145 @@ import VehiclePanel from "../components/VehiclePanel";
 import ConfirmRide from "../components/ConfirmRide";
 import LookingForDriver from "../components/LookingForDriver";
 import WaitingForDriver from "../components/WaitingForDriver";
-import { authService } from "../service/authService";
 import { useDispatch } from "react-redux";
-import { login, logout as storeUserLogout, setUser } from "../store/authSlice";
-import { useNavigate } from "react-router-dom";
-import { sendMessage, receiveMessage } from "../store/socketSlice";
+import { useLocation, useNavigate } from "react-router-dom";
+import { sendMessage, receiveMessage, offMessage } from "../store/socketSlice";
 import { useSelector } from "react-redux";
 import axios from "axios";
 import LiveTracking from "../components/LiveTracking";
 
+const RIDE_SCREENS = {
+  SEARCH: "search",
+  VEHICLE: "vehicle",
+  CONFIRM: "confirm",
+  SEARCHING: "searching",
+  WAITING: "waiting",
+};
+
+const initialRideState = {
+  currentScreen: RIDE_SCREENS.SEARCH,
+  vehicleType: "",
+  fare: {},
+  confirmRideData: null,
+  isRideRequested: false,
+};
+
+function rideReducer(state, action) {
+  switch (action.type) {
+    case "SHOW_VEHICLE_PANEL":
+      return {
+        ...state,
+        currentScreen: RIDE_SCREENS.VEHICLE,
+        fare: action.payload,
+      };
+
+    case "VEHICLE_SELECTED":
+      console.log("selected vehicle", action);
+      return {
+        ...state,
+        vehicleType: action.payload,
+        currentScreen: RIDE_SCREENS.CONFIRM,
+      };
+
+    case "RIDE_CONFIRMED":
+      return {
+        ...state,
+        currentScreen: RIDE_SCREENS.CONFIRM,
+      };
+    case "CLOSE_CONFIRM_PANEL":
+      return initialRideState;
+    case "SEARCH_DRIVER":
+      return {
+        ...state,
+        currentScreen: RIDE_SCREENS.SEARCHING,
+        isRideRequested: true,
+      };
+    case "DRIVER_FOUND":
+      return {
+        ...state,
+        currentScreen: RIDE_SCREENS.WAITING,
+        confirmRideData: action.payload,
+        isRideRequested: false,
+      };
+
+    case "RESET_RIDE":
+      return initialRideState;
+
+    default:
+      return state;
+  }
+}
+
 const Home = () => {
-  const { isConnected } = useSelector((state) => state.socket);
-  const [isRideRequested, setIsRideRequested] = useState(false);
-  const [confirmRideData, setConfirmRideData] = useState(null);
+  const [rideState, dispatchOfReducer] = useReducer(
+    rideReducer,
+    initialRideState,
+  );
+
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
   const [pickUp, setPickUp] = useState("");
-  const [selectedAddress, setSelectedAddress] = useState(null);
   const [destination, setDestination] = useState("");
-  const [selectedDestination, setSelectedDestination] = useState(null);
+  const [locationType, setLocationType] = useState(null);
+
   const [panelOpen, setPanelOpen] = useState(false);
   const panelOpenRef = useRef(null);
   const panelCloseRef = useRef(null);
-  const containerRef = useRef(null);
-  const vehicleFoundRef = useRef(null);
-  const waitingForDriverRef = useRef(null);
-  const [vehiclePanel, setVehiclePanel] = useState(false);
-  const [ConfirmRidePanel, setConfirmRidePanel] = useState(false);
-  const vehiclePanelRef = useRef(null);
-  const confirmRidePanelRef = useRef(null);
-  const [vehicleFound, setVehicleFound] = useState(false);
-  const [waitingForDriver, setWaitingForDriver] = useState(false);
-  const [fare, setFare] = useState({});
-  const [vehicleType, setVehicleType] = useState("");
-  const user = useSelector((state) => state.auth.userData);
+
   const [liveLocation, setLiveLocation] = useState(null);
   const [showConnectionStatus, setShowConnectionStatus] = useState(false);
 
+  const location = useLocation();
+  const { isConnected } = useSelector((state) => state.socket);
+  const containerRef = useRef(null);
+  const vehicleFoundRef = useRef(null);
+  const waitingForDriverRef = useRef(null);
+  const vehiclePanelRef = useRef(null);
+  const confirmRidePanelRef = useRef(null);
+
+  const user = useSelector((state) => state.auth.userData);
+  const rideCompleted = location.state?.rideCompleted === true;
+
   useEffect(() => {
-    console.log("user before joining room");
     // ✅ Wait until user exists AND socket is connected
-    console.log("user data is", user);
     if (isConnected && user && user?._id) {
-      console.log("Joining socket room for user:", user._id);
       dispatch(sendMessage("join", { userType: "user", userId: user._id }));
     }
   }, [dispatch, user, isConnected]);
 
   useEffect(() => {
+    if (rideCompleted) return;
+
     if (!user || !user._id) return;
+
+    const controller = new AbortController();
     const getRecentRideNotification = async () => {
       try {
-        const accessToken = JSON.parse(localStorage.getItem("accessToken"));
-        console.log(`accessToken is ${accessToken}`);
         const response = await axios.get(
           `${import.meta.env.VITE_BASE_URL}/rides/recent`,
           {
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
             withCredentials: true, // ✅ must be inside SAME config object
-          }
+            signal: controller.signal, // 2️⃣ Pass signal to Axios
+          },
         );
         const notification = response?.data?.notification;
         if (!notification) return;
 
-        console.log("Recovered notification:", notification);
+        // console.log("Recovered notification:", notification);
 
         // 🔑 STATE RESTORATION (THIS WAS MISSING)
         if (notification.type === "RIDE_ACCEPTED") {
-          setConfirmRideData(notification);
-          setWaitingForDriver(true); // ✅ REQUIRED
-          setVehicleFound(false);
-          setIsRideRequested(false);
+          dispatchOfReducer({
+            type: "DRIVER_FOUND",
+            payload: notification,
+          });
         }
 
         if (notification.type === "RIDE_PENDING") {
-          setVehicleFound(true);
-          setWaitingForDriver(false);
+          dispatchOfReducer({
+            type: "SEARCH_DRIVER",
+          });
         }
 
         if (notification.type === "OTP_REQUIRED") {
@@ -101,120 +156,91 @@ const Home = () => {
           });
         }
       } catch (error) {
+        if (axios.isCancel(error) || error.name === "CanceledError" || error.name === "AbortError") {
+          // console.log("Fetch recent ride notification aborted cleanly.");
+          return;
+        }
         console.error(
           "something wrong went while getting a recent ride notification for user",
-          error
+          error,
         );
-        console.log(
-          "something wrong went while getting a recent ride notification for user"
-        );
+        // console.log(
+        //   "something wrong went while getting a recent ride notification for user",
+        // );
       }
     };
     getRecentRideNotification();
-  }, [user]);
+    return () => {
+      controller.abort();
+    };
+  }, [navigate, user._id, rideCompleted, user]);
 
+
+  //Listen for ride-confirmed (only after a ride is requested)
   useEffect(() => {
-    // console.log("Socket is connected:", isConnected);
-    if (!isConnected) return;
-    if (isRideRequested) {
-      console.log("the riderequested is true");
-      dispatch(
-        receiveMessage("ride-confirmed", (data) => {
-          console.log("🚗 Ride confirmed received from server:", data);
-          setConfirmRideData(data);
-          setWaitingForDriver(true);
-          setIsRideRequested(false);
-          setVehicleFound(false);
-        })
-      );
-    }
+    if (!isConnected || !rideState.isRideRequested) return;
 
-    dispatch(
-      receiveMessage("ride-started", (data) => {
-        console.log("🚗 Ride started received from server:", data);
-        navigate("/riding", { state: { rideData: data } });
-      })
-    );
-  }, [isConnected, isRideRequested]);
+    const handleRideConfirmed = (data) => {
+      // console.log("🚗 Ride confirmed received from server:", data);
 
-  //    useEffect(() => {
-  //     if(confirmRideData && waitingForDriver){
-  //          console.log('this before of making payment');
-  //     dispatch(
-  //          receiveMessage('ride-started', (data) => {
-  //             console.log('🚗 Ride started received from server:', data)
-  //             navigate('/riding', { state: { rideData: data } });
-  //          })
-  //     )
-  //     }
-  //    }, [confirmRideData,waitingForDriver]);
-
-  const onSubmitHandler = (e) => {
-    e.preventDefault();
-    console.log("form submitted");
-  };
-
-  // const fetchLocationSuggestions = async (input) => {
-  //     try {
-  //         const response = await fetch(`http://localhost:5000/maps/get-suggestions?input=${input}`, {
-  //             method: 'GET',
-  //             headers: {
-  //                 'Authorization': `Bearer ${document.cookie.replace(/(?:(?:^|.*;\s*)accesstoken\s*\=\s*([^;]*).*$)|^.*$/, "$1")}`
-  //             },
-  //             credentials: 'include'
-
-  //         });
-  //         const data = await response.json();
-  //         console.log(data.data.suggestions);
-  //         return data.data.suggestions;
-  //     } catch (err) {
-  //         console.log(err);
-  //     }
-  // }
-
-  // React.useEffect(() => {
-  //     if (panelOpen === true) {
-  //         const getSuggestions = async () => {
-  //             const suggestions = await fetchLocationSuggestions(pickUp);
-  //             console.log(suggestions)
-  //         }
-  //         getSuggestions();
-  //     }
-  // }, [panelOpen, pickUp]);
-
-  useGSAP(() => {
-    if (panelOpen) {
-      gsap.to(panelOpenRef.current, {
-        height: "70%",
-        display: "flex",
+      dispatchOfReducer({
+        type: "DRIVER_FOUND",
+        payload: data,
       });
+    };
+
+    dispatch(receiveMessage("ride-confirmed", handleRideConfirmed));
+
+    return () => {
+      dispatch(offMessage("ride-confirmed", handleRideConfirmed));
+    };
+  }, [dispatch, isConnected, rideState.isRideRequested]);
+
+  //Listen for ride-started (always while connected)
+  useEffect(() => {
+    if (!isConnected) return;
+
+    const handleRideStarted = (data) => {
+      // console.log("🚗 Ride started received from server:", data);
+
+      dispatchOfReducer({
+        type: "RESET_RIDE",
+      });
+
+      navigate("/riding", {
+        state: { rideData: data },
+      });
+    };
+
+    dispatch(receiveMessage("ride-started", handleRideStarted));
+
+    return () => {
+      dispatch(offMessage("ride-started", handleRideStarted));
+    };
+  }, [dispatch, isConnected, navigate]);
+ 
+  useGSAP(() => {
+    if (!panelCloseRef.current) return;
+
+    if (panelOpen) {
       gsap.to(panelCloseRef.current, {
         opacity: 1,
-      });
-      gsap.to(containerRef.current, {
-        top: 0,
-        bottom: "auto",
-        duration: 1,
-        ease: "power2.out",
+        duration: 0.3,
+        ease: "power2.inOut",
+        pointerEvents: "auto",
       });
     } else {
-      gsap.to(panelOpenRef.current, {
-        height: "0%",
-        duration: 0.5,
-        ease: "power2.in",
-      });
       gsap.to(panelCloseRef.current, {
         opacity: 0,
-      });
-      gsap.to(containerRef.current, {
-        top: "auto",
-        bottom: 0,
+        duration: 0.3,
+        ease: "power2.inOut",
+        pointerEvents: "none",
       });
     }
   }, [panelOpen]);
 
   useGSAP(() => {
-    if (vehiclePanel) {
+    if (rideState.currentScreen === RIDE_SCREENS.VEHICLE) {
       gsap.to(vehiclePanelRef.current, {
         transform: "translateY(0)",
       });
@@ -223,11 +249,11 @@ const Home = () => {
         transform: "translateY(100%)",
       });
     }
-  }, [vehiclePanel]);
+  }, [rideState.currentScreen]);
 
   useGSAP(() => {
     if (!confirmRidePanelRef.current) return;
-    if (ConfirmRidePanel) {
+    if (rideState.currentScreen === RIDE_SCREENS.CONFIRM) {
       gsap.to(confirmRidePanelRef.current, {
         transform: "translateY(0)",
       });
@@ -236,11 +262,11 @@ const Home = () => {
         transform: "translateY(100%)",
       });
     }
-  }, [ConfirmRidePanel]);
+  }, [rideState.currentScreen]);
 
   useGSAP(() => {
     if (!vehicleFoundRef.current) return; // important
-    if (vehicleFound) {
+    if (rideState.currentScreen === RIDE_SCREENS.SEARCHING) {
       gsap.to(vehicleFoundRef.current, {
         transform: "translateY(0)",
       });
@@ -249,11 +275,11 @@ const Home = () => {
         transform: "translateY(100%)",
       });
     }
-  }, [vehicleFound]);
+  }, [rideState.currentScreen]);
 
   useGSAP(() => {
     if (!waitingForDriverRef.current) return;
-    if (waitingForDriver) {
+    if (rideState.currentScreen === RIDE_SCREENS.WAITING) {
       gsap.to(waitingForDriverRef.current, {
         transform: "translateY(0)",
       });
@@ -262,105 +288,70 @@ const Home = () => {
         transform: "translateY(100%)",
       });
     }
-  }, [waitingForDriver]);
+  }, [rideState.currentScreen]);
 
   async function findTrip() {
-    setVehiclePanel(true);
     setPanelOpen(false);
     try {
-      const accessToken = JSON.parse(localStorage.getItem("accessToken"));
       const res = await fetch(
-        `${
-          import.meta.env.VITE_BASE_URL
+        `${import.meta.env.VITE_BASE_URL
         }/rides/get-fare?pickup=${encodeURIComponent(
-          pickUp
+          pickUp,
         )}&destination=${encodeURIComponent(destination)}`,
         {
           method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`, // ✅ Use token from localStorage
-          },
           credentials: "include", // optional if you need cookies
-        }
+        },
       );
       if (!res.ok) {
         throw new Error(`Server responded with status ${res.status}`);
       }
-
       const data = await res.json();
-      console.log(data.data.fare);
-      setFare(data.data.fare);
+      dispatchOfReducer({
+        type: "SHOW_VEHICLE_PANEL",
+        payload: data?.data?.fare,
+      });
     } catch (err) {
       console.log(err);
     }
   }
 
   async function createRide() {
-    console.log("confirm ride func is runned");
     try {
-      const accessToken = JSON.parse(localStorage.getItem("accessToken"));
-
+      console.log(pickUp, destination, rideState.vehicleType);
       const res = await axios.post(
         `${import.meta.env.VITE_BASE_URL}/rides/create`,
         {
           pickup: pickUp,
           destination: destination,
-          vehicleType: vehicleType,
+          vehicleType: rideState.vehicleType,
         },
         {
-          headers: {
-            Authorization: `Bearer ${accessToken}`, // ✅ attach token
-            "Content-Type": "application/json",
-          },
           withCredentials: true, // optional if cookies are used
-        }
+        },
       );
-      console.log(res);
-      setIsRideRequested(true);
+      // console.log(res);
+      dispatchOfReducer({
+        type: "SEARCH_DRIVER",
+      });
     } catch (err) {
       console.log(err);
     }
   }
-  async function logout() {
-    try {
-      const res = await authService.logOut();
-      console.log(res);
-      if (res.status === 200) {
-        dispatch(storeUserLogout());
-        console.log("logout is successfull");
-        navigate("/login");
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  }
 
-  async function useCurrentLocationAsPickup() {
-    if (!liveLocation) {
-      // alert("Getting GPS location...");
-      console.log("Getting GPS location...");
-      return;
-    }
-
+  async function handleCurrentLocationAsPickup() {
+    // if (liveLocation) {
+    //   // alert("Getting GPS location...");
+    //   console.log("Getting GPS location...");
+    //   return;
+    // }
     try {
-      // const [lat, lng] = liveLocation;
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?lat=${liveLocation.lat}&lon=${liveLocation.lng}&format=json`
+        `https://nominatim.openstreetmap.org/reverse?lat=${liveLocation.lat}&lon=${liveLocation.lng}&format=json`,
       );
-
       const data = await res.json();
       const address = data?.display_name || "Current Location";
-
       setPickUp(address);
-      setSelectedAddress(address);
-      // setPanelOpen(false);
-      console.log(panelOpen);
-
-      console.log(confirmRidePanelRef);
-      console.log(ConfirmRidePanel);
-      // console.log(waitingForDriverRef);
-      // console.log(LookingForDriver);
     } catch (err) {
       console.log("Reverse geocoding failed:", err);
     }
@@ -383,36 +374,24 @@ const Home = () => {
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50">
           <div
             className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 shadow-md
-      ${
-        isConnected ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
-      }`}
+      ${isConnected ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+              }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${
-                isConnected ? "bg-green-600" : "bg-red-600"
-              }`}
+              className={`h-2 w-2 rounded-full ${isConnected ? "bg-green-600" : "bg-red-600"
+                }`}
             />
             {isConnected ? "You are online" : "You are offline"}
           </div>
         </div>
       )}
 
-      {/* <img onClick={() => {
-                setVehiclePanel(false)
-            }} className='w-full h-screen object-cover' src={map} alt="" /> */}
       <div className="absolute inset-0 z-0">
         <LiveTracking onLocationUpdate={setLiveLocation} />
       </div>
 
       <div className="absolute top-7 w-full px-7 flex justify-between">
         <img className="w-25" src={logo} alt="" />
-        {/* <div
-                    onClick={() => {
-                        logout();
-                    }}
-                    className='bg-white rounded-full  w-fit p-1'>
-                    <i className=" items-center text-3xl ri-login-box-line"></i>
-                </div> */}
         <div
           onClick={() => navigate("/profile")}
           className="bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-md"
@@ -422,28 +401,30 @@ const Home = () => {
       </div>
       <div
         ref={containerRef}
-        className={`absolute ${
-          panelOpen ? " h-screen" : "bottom-0 "
-        }  bg-white w-full flex-col border-0 flex rounded-t-2xl `}
+        className={`absolute bottom-0 z-10 bg-white w-full flex-col flex rounded-t-2xl transition-all duration-300 ${panelOpen ? "h-screen top-0" : "h-auto"
+          }`}
       >
-        <div className="p-5 w-full flex flex-col gap-5 h-[30%] ">
+        <div className="p-5 w-full flex flex-col gap-4 shrink-0 relative">
           <h1
             ref={panelCloseRef}
-            onClick={(e) => setPanelOpen(false)}
-            className="absolute right-10 text-3xl opacity-0"
+            onClick={() => setPanelOpen(false)}
+            className="absolute right-10 text-3xl opacity-0 cursor-pointer z-10"
           >
             <i className="ri-arrow-down-s-line"></i>
           </h1>
           <h4 className="text-2xl font-semibold">Find a trip</h4>
           <div className="absolute w-0 h-20 top-22 left-12 rounded-full border-2"></div>
           <form
-            onSubmit={(e) => onSubmitHandler(e)}
-            className="flex flex-col gap-4 mb-7"
+            className="flex flex-col gap-4 mb-2"
           >
             <input
               value={pickUp}
               onChange={(e) => setPickUp(e.target.value)}
-              onClick={() => setPanelOpen(true)}
+              onClick={() => {
+                setPanelOpen(true);
+                setLocationType("pickup");
+                console.log(panelOpen);
+              }}
               className="w-full h-12 text-lg border-0 rounded-lg p-2 pl-15 bg-[#e8eef0f8]"
               type="text"
               placeholder="Search for a trip"
@@ -451,7 +432,11 @@ const Home = () => {
             <input
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              onClick={() => setPanelOpen(true)}
+              onClick={() => {
+                setPanelOpen(true);
+                console.log(panelOpen);
+                setLocationType("destination");
+              }}
               className="w-full h-12 text-lg border-0 rounded-lg p-2 pl-15 bg-[#e8eef0f8]"
               type="text"
               placeholder="Enter your destination"
@@ -460,23 +445,19 @@ const Home = () => {
         </div>
         <div
           ref={panelOpenRef}
-          style={{ maxHeight: "0px" }}
-          className="w-full  bg-white hidden"
+          className={`w-full flex-1 min-h-0 overflow-y-auto bg-white opacity-100 ${panelOpen ? "block" : "hidden"
+            }`}
         >
           <LocationSearchPanel
-            setPanelOpen={setPanelOpen}
-            panelOpen={panelOpen}
-            setVehiclePanel={setVehiclePanel}
             pickUp={pickUp}
             setPickUp={setPickUp}
-            selectedAddress={selectedAddress}
-            selectedDestination={selectedDestination}
-            setSelectedDestination={setSelectedDestination}
-            setSelectedAddress={setSelectedAddress}
             destination={destination}
             setDestination={setDestination}
+            setPanelOpen={setPanelOpen}
+            panelOpen={panelOpen}
+            locationType={locationType}
             findTrip={findTrip}
-            useCurrentLocation={useCurrentLocationAsPickup} // ⭐ NEW
+            handleCurrentLocationAsPickup={handleCurrentLocationAsPickup} // ⭐ NEW
           />
         </div>
       </div>
@@ -485,62 +466,54 @@ const Home = () => {
         className="w-full py-5 px-2 fixed bottom-0 translate-y-full z-10 bg-white"
       >
         <VehiclePanel
-          setVehiclePanel={setVehiclePanel}
-          setConfirmRidePanel={setConfirmRidePanel}
-          fare={fare}
-          vehicleType={vehicleType}
-          setVehicleType={setVehicleType}
+          dispatchOfReducer={dispatchOfReducer}
+          fare={rideState.fare}
           createRide={createRide}
         />
       </div>
-      {/* <div
-                ref={confirmRidePanelRef}
-                className='w-full py-0 px-4 fixed bottom-0 translate-y-full z-10 bg-white'>
-                <h1
-                    // ref={panelCloseRef}
-                    onClick={(e) => {
-                        console.log(' panel close');
-                        setConfirmRidePanel(false)
-                    }}
-                    className='h-fit text-4xl text-center'><i className="ri-arrow-down-s-line"></i></h1>
-                <ConfirmRide createRide={createRide} pickUp={pickUp} vehicleType={vehicleType} destination={destination} fare={fare} setVehicleFound={setVehicleFound} setConfirmRidePanel={setConfirmRidePanel} />
-            </div> */}
-      {ConfirmRidePanel && (
+      {rideState.currentScreen === RIDE_SCREENS.CONFIRM && (
         <div
           ref={confirmRidePanelRef}
           className="w-full py-0 px-4 fixed bottom-0 translate-y-full z-10 bg-white"
         >
           <h1
-            // ref={panelCloseRef}
-            onClick={(e) => {
+            ref={panelCloseRef}
+            onClick={() => {
               console.log(" panel close");
-              setConfirmRidePanel(false);
+              console.log({
+                pickUp,
+                destination,
+                panelOpen,
+                rideState,
+              });
+              dispatchOfReducer({
+                type: "CLOSE_CONFIRM_PANEL",
+              });
             }}
             className="h-fit text-4xl text-center"
           >
             <i className="ri-arrow-down-s-line"></i>
           </h1>
           <ConfirmRide
+            dispatchOfReducer={dispatchOfReducer}
             createRide={createRide}
             pickUp={pickUp}
-            vehicleType={vehicleType}
+            vehicleType={rideState.vehicleType}
             destination={destination}
-            fare={fare}
-            setVehicleFound={setVehicleFound}
-            setConfirmRidePanel={setConfirmRidePanel}
+            fare={rideState.fare}
           />
         </div>
       )}
-      {vehicleFound && (
+      {rideState.currentScreen === RIDE_SCREENS.SEARCHING && (
         <div
           ref={vehicleFoundRef}
           className="w-full py-0 px-4  fixed bottom-0 translate-y-full z-10 bg-white"
         >
           <h1
-            // ref={panelCloseRef}
-            onClick={(e) => {
-              console.log(" panel close");
-              setVehicleFound(false);
+            onClick={() => {
+              dispatchOfReducer({
+                type: "RESET_RIDE",
+              });
             }}
             className="h-fit text-4xl text-center"
           >
@@ -548,28 +521,30 @@ const Home = () => {
           </h1>
           <LookingForDriver
             pickUp={pickUp}
-            vehicleType={vehicleType}
+            vehicleType={rideState.vehicleType}
             destination={destination}
-            fare={fare}
+            fare={rideState.fare}
           />
         </div>
       )}
-      <div
-        ref={waitingForDriverRef}
-        className="w-full py-0 px-4 fixed bottom-0 translate-y-full z-10 bg-white"
-      >
-        <h1
-          // ref={panelCloseRef}
-          onClick={(e) => {
-            console.log(" panel close");
-            setWaitingForDriver(false);
-          }}
-          className="h-fit text-4xl text-center"
+      {rideState.currentScreen === RIDE_SCREENS.WAITING && (
+        <div
+          ref={waitingForDriverRef}
+          className="w-full py-0 px-4 fixed bottom-0 translate-y-full z-10 bg-white"
         >
-          <i className="ri-arrow-down-s-line"></i>
-        </h1>
-        <WaitingForDriver confirmRideData={confirmRideData} />
-      </div>
+          <h1
+            onClick={() => {
+              dispatchOfReducer({
+                type: "RESET_RIDE",
+              });
+            }}
+            className="h-fit text-4xl text-center"
+          >
+            <i className="ri-arrow-down-s-line"></i>
+          </h1>
+          <WaitingForDriver confirmRideData={rideState.confirmRideData} />
+        </div>
+      )}
     </div>
   );
 };

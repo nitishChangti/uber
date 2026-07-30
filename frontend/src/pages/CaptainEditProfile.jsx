@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useDispatch } from "react-redux";
@@ -35,18 +34,17 @@ export default function CaptainEditProfile() {
 
       if (res.status === 200) {
         // UPDATE REDUX STORE
-        console.log("res", res.data.data);
+        // console.log("res", res.data.data);
         const updatedCaptain = res.data.data;
         dispatch(setCaptain(updatedCaptain));
 
-        // alert("Profile Updated Successfully");
-        console.log("Profile Updated Successfully");
+        // console.log("Profile Updated Successfully");
         navigate("/captain-profile");
       }
     } catch (error) {
-      console.error("Update failed:", error);
+      console.error("Profile update failed:", error);
       // alert("Profile update failed. Try again.");
-      console.log("Profile update failed. Try again.");
+      // console.log("Profile update failed. Try again.");
     }
   }
 

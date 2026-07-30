@@ -13,13 +13,13 @@ class CaptainService {
         },
         {
           withCredentials: true,
-        }
+        },
       );
       return response;
     } catch (error) {
-      error = error.response.data;
-      console.log(error);
-      return error;
+      let err = error.response.data;
+      console.log(err);
+      return err;
     }
   }
 
@@ -36,7 +36,6 @@ class CaptainService {
   }
 
   async register(fullName, email, phone, password, vehicle) {
-    console.log(fullName, email, phone, password, vehicle);
     try {
       const response = await axios.post(
         `${this.baseUrl}/captains/register`,
@@ -49,25 +48,22 @@ class CaptainService {
         },
         {
           withCredentials: true,
-        }
+        },
       );
       return response;
     } catch (error) {
       console.error(error);
-      // console.log(error.response.data.message);
-      // error = error.response.data;
       return error;
     }
   }
 
   async getCurrentCap() {
-    console.log("this is get current cap");
     try {
       const response = await axios.get(
         `${this.baseUrl}/captains/getCurrentUser`,
         {
           withCredentials: true, // Ensure cookies are sent with the request
-        }
+        },
       );
       return response;
     } catch (error) {
@@ -79,13 +75,13 @@ class CaptainService {
   async confirmRide(rideId) {
     try {
       const response = await axios.post(
-        `${this.baseUrl}/captains/confirmRide`,
+        `${this.baseUrl}/rides/confirm`,
         {
           rideId,
         },
         {
           withCredentials: true,
-        }
+        },
       );
       return response;
     } catch (error) {

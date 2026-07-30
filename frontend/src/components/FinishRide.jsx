@@ -19,7 +19,7 @@ const FinishRide = ({ rideData }) => {
       console.log("res of ride finished", response);
       if (response.status === 200) {
         // Handle successful ride finish (e.g., navigate to another page)
-        console.log("Ride finished successfully");
+        // console.log("Ride finished successfully");
         navigate("/captain-home");
       }
     } catch (error) {

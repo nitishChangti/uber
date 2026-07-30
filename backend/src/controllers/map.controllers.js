@@ -163,6 +163,7 @@ import Captain from "../models/Captain.models.js";
 // })
 
 // ✅ Get Coordinates
+
 const getCoordinates = asyncHandler(async (req, res) => {
   console.log("getCoordinates called");
   const errors = validationResult(req);

@@ -1,13 +1,12 @@
 import React from "react";
 import { uberCarIcon } from "../assets/index";
 const ConfirmRide = ({
-  setVehicleFound,
-  setConfirmRidePanel,
   createRide,
   pickUp,
   destination,
   fare,
   vehicleType,
+  dispatchOfReducer,
 }) => {
   return (
     <div className="w-full  mt-0 py-5 flex flex-col gap-3">
@@ -46,8 +45,11 @@ const ConfirmRide = ({
       </div>
       <button
         onClick={() => {
-          setVehicleFound(true);
-          setConfirmRidePanel(false);
+          // setVehicleFound(true);
+          // setConfirmRidePanel(false);
+          dispatchOfReducer({
+            type: "RIDE_CONFIRMED",
+          });
           createRide();
         }}
         className="w-full h-12 rounded-xl bg-emerald-400 text-xl font-semibold"

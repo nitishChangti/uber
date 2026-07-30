@@ -12,16 +12,6 @@ const CaptainLiveTracking = ({
   const captainMarkerRef = useRef(null);
   const routeRef = useRef(null);
 
-  // Custom icons
-  const pickupIcon = new L.Icon({
-    iconUrl: "https://maps.gstatic.com/mapfiles/ms2/micons/blue-dot.png",
-    iconSize: [35, 35],
-  });
-
-  const destinationIcon = new L.Icon({
-    iconUrl: "https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png",
-    iconSize: [35, 35],
-  });
 
   // Initialize Map
   useEffect(() => {
@@ -68,7 +58,7 @@ const CaptainLiveTracking = ({
     );
 
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [pickupCoords, destinationCoords]);
+  }, [pickupCoords, destinationCoords, onLocationUpdate]);
 
   // Draw Route Logic
   const drawRoute = (captainPos, pickUp, dest) => {

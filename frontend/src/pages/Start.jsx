@@ -1,25 +1,25 @@
 import React from "react";
-import { logo, homepage_img } from "../assets/index";
 import { Link } from "react-router-dom";
+
 const Start = () => {
   return (
-    <div className="relative w-full h-full flex flex-col justify-between bg-[#f3d1d1] overflow-hidden">
+    <div className="relative w-full h-screen flex flex-col  bg-[#f3d1d1] overflow-x-hidden">
       {/* Uber logo */}
       <div className="absolute top-6 left-4 text-black font-semibold text-lg z-10">
-        <img className="w-20 ml-5 mt-5" src={logo} alt="" />
+        <img className="w-20 ml-5 mt-5" src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1785074759/logo_kxrk5h.png" alt="" />
       </div>
 
       {/* Main illustration */}
-      <div className="flex-grow flex items-center justify-center">
+      <div className="flex-grow flex items-center justify-center  h-[75.4%]">
         <img
-          src={homepage_img}
+          src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1772423435/homepage_img_onu52r.png"
           alt="Uber Traffic Light"
-          className="w-full h-125 object-fill"
+          className="w-full h-full  object-cover"
         />
       </div>
 
       {/* Bottom CTA section */}
-      <div className=" w-full bg-white px-6 py-6 rounded-t-3xl shadow-inner text-center">
+      <div className=" w-full bg-white px-6 py-6 rounded-t-3xl shadow-inner text-center ">
         <h2 className="text-lg font-semibold mb-4 text-black">
           Get started with Uber
         </h2>

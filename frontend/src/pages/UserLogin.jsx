@@ -1,17 +1,13 @@
 import React from "react";
-import { logo } from "../assets/index";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { authService } from "../service/authService";
 import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { login } from "../store/authSlice";
-import { connectSocket, disconnectSocket } from "../store/socketSlice.js";
+import { connectSocket } from "../store/socketSlice.js";
+
 const UserLogin = () => {
-  const loading = useSelector((state) => state.auth.loading);
-  console.log("loading in user login", loading);
-  const authStatus = useSelector((state) => state.auth.status);
-  console.log("auth status in user login", authStatus);
   const {
     register,
     handleSubmit,
@@ -20,27 +16,20 @@ const UserLogin = () => {
   } = useForm();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
   const onSubmit = async (data) => {
     try {
-      console.log(data);
       const response = await authService.login(data.email, data.password);
-      console.log(response);
+
       if (response.status === 200) {
-        const userData = response.data.data.loggedInUser;
-        console.log(userData);
+        const userData = response?.data?.data?.loggedInUser;
         dispatch(login(userData));
-        localStorage.setItem(
-          "accessToken",
-          JSON.stringify(response.data.data.accessToken)
-        );
-        localStorage.setItem("userAuth", JSON.stringify(true));
+
         // ✅ Connect socket immediately after login
         dispatch(connectSocket(`${import.meta.env.VITE_BASE_URL}`));
         navigate("/home");
-      } else {
-        console.log(response.message);
-        setError("root", { type: "manual", message: response.message });
       }
+      setError("root", { type: "manual", message: response?.message });
     } catch (error) {
       console.error(error);
     }
@@ -50,7 +39,11 @@ const UserLogin = () => {
     <div className="relative min-h-screen flex flex-col  items-center bg-gradient-to-b from-white to-gray-100 px-5 py-7">
       {/* Uber Logo */}
       <div className="mb-8 w-full max-w-sm h-fit">
-        <img className="w-20 mb-5" src={logo} alt="" />
+        <img
+          className="w-20 mb-5"
+          src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1785074759/logo_kxrk5h.png"
+          alt=""
+        />
 
         <form onSubmit={handleSubmit(onSubmit)}>
           {/* Root-level error from backend */}

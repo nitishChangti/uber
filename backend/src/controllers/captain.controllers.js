@@ -150,6 +150,10 @@ const loginCaptain = asyncHandler(async (req, res) => {
   // ✅ 5. Save refresh token in DB
   captain.refreshToken = refreshToken;
   await captain.save({ validateBeforeSave: false });
+
+   // ✅ Calculate captain earnings
+  const earnings = await calculateCaptainEarnings(captain._id);
+
   // ✅ 6. Set secure cookie for refresh token
   const options = {
     //     httpOnly: true,
@@ -181,6 +185,7 @@ const loginCaptain = asyncHandler(async (req, res) => {
             status: captain.status,
             vehicle: captain.vehicle,
           },
+            earnings,
           accessToken,
         },
         "Captain logged in successfully",
@@ -188,6 +193,56 @@ const loginCaptain = asyncHandler(async (req, res) => {
       )
     );
 });
+
+ const calculateCaptainEarnings = async (captainId) => {
+  const rides = await Ride.find({
+    captain: captainId,
+    status: "completed",
+  });
+
+  const now = new Date();
+
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+  startOfWeek.setHours(0, 0, 0, 0);
+
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  let today = 0;
+  let weekly = 0;
+  let monthly = 0;
+  let total = 0;
+
+  for (const ride of rides) {
+    const earning = ride?.earning?.captainShare || 0;
+    const rideDate = new Date(ride.createdAt);
+
+    total += earning;
+
+    if (rideDate >= startOfToday) {
+      today += earning;
+    }
+
+    if (rideDate >= startOfWeek) {
+      weekly += earning;
+    }
+
+    if (rideDate >= startOfMonth) {
+      monthly += earning;
+    }
+  }
+
+  return {
+    today,
+    weekly,
+    monthly,
+    total,
+  };
+};
+
 
 const profileCaptain = asyncHandler(async (req, res) => {
   const captain = req.captain;
@@ -236,17 +291,25 @@ const logOutCaptain = asyncHandler(async (req, res) => {
 
 const getCurrentCaptainData = asyncHandler(async (req, res) => {
   console.log("this is a controller of captain getcurrentuser data");
-  console.log(req.captain);
+
   const user = req.captain;
   if (!user) {
     throw new ApiError(404, "User not found");
   }
+
+    // Calculate earnings
+  const earnings = await calculateCaptainEarnings(user._id);
+
+    if(!earnings){
+      throw new ApiError(404,'fetching the driver earnings is failed.')
+    }
   res
     .status(200)
     .json(
-      new ApiResponse(200, { user }, "User profile fetched successfully", true)
+      new ApiResponse(200, { user,earnings }, "User profile fetched successfully", true)
     );
 });
+
 const updateCaptainProfile = asyncHandler(async (req, res) => {
   const captainId = req.captain._id;
 

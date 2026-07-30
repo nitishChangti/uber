@@ -12,7 +12,9 @@ import {
   getRecentRideNotifications,
   cancelRideByCaptain,
 } from "../controllers/ride.controllers.js";
+
 import { authorization } from "../middlewares/roleAuth.js";
+
 router.route("/create").post(
   verifyJWT,
   body("pickup")
@@ -27,8 +29,7 @@ router.route("/create").post(
     .isString()
     .isIn(["auto", "car", "bike"])
     .withMessage("Invalid vehicle type"),
-  // verifyJWT,
-  createNewRide
+  createNewRide,
 );
 
 router
@@ -43,7 +44,7 @@ router
       .isString()
       .isLength({ min: 3 })
       .withMessage("Invalid destination address"),
-    getFareRide
+    getFareRide,
   );
 
 router
@@ -51,7 +52,7 @@ router
   .post(
     authorization("captain"),
     body("rideId").isMongoId().withMessage("Invalid ride ID"),
-    confirmRide
+    confirmRide,
   );
 
 router
@@ -60,7 +61,7 @@ router
     authorization("captain"),
     body("rideId").isMongoId().withMessage("Invalid ride ID"),
     body("otp").isLength({ min: 4, max: 6 }).withMessage("Invalid OTP"),
-    startRide
+    startRide,
   );
 
 router
@@ -68,7 +69,7 @@ router
   .post(
     authorization("captain"),
     body("rideId").isMongoId().withMessage("Invalid ride ID"),
-    finishRide
+    finishRide,
   );
 router.route("/recent").get(verifyJWT, getRecentRideNotifications);
 

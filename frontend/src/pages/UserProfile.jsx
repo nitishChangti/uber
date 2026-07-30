@@ -1,10 +1,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { useDispatch } from "react-redux";
-import { logout as storeLogout } from "../store/authSlice";
-import axios from "axios";
 import { authService } from "../service/authService";
 import { logout as storeUserLogout } from "../store/authSlice";
 export default function Profile() {
@@ -18,12 +15,10 @@ export default function Profile() {
   async function logout() {
     try {
       const res = await authService.logOut();
-      console.log(`res for logout`, res);
+      // console.log(`res for logout`, res);
       if (res.status === 200) {
         dispatch(storeUserLogout());
-        console.log("logout is successfull");
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("userAuth");
+        // console.log("logout is successfull");
         navigate("/login");
       }
     } catch (error) {

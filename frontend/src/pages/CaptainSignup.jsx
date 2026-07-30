@@ -17,7 +17,6 @@ const CaptainSignup = () => {
   const navigate = useNavigate();
   const onSubmit = async (data) => {
     try {
-      // console.log(data);
       const response = await captainService.register(
         data.fullName,
         data.email,
@@ -31,7 +30,6 @@ const CaptainSignup = () => {
         }
       );
 
-      // console.log(response);
       if (response.status === 201) {
         const captainData = response.data.data.captain;
         console.log(captainData);

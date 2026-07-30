@@ -1,11 +1,23 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect,useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+import markerIcon from "leaflet/dist/images/marker-icon.png";
+import markerShadow from "leaflet/dist/images/marker-shadow.png";
+
+
+delete L.Icon.Default.prototype._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+});
+
 
 const LiveTracking = ({ onLocationUpdate }) => {
   const mapRef = useRef(null);
   const markerRef = useRef(null);
-  const [currentPos, setCurrentPos] = useState(null);
 
   useEffect(() => {
     // Initialize map only once
@@ -15,7 +27,7 @@ const LiveTracking = ({ onLocationUpdate }) => {
     });
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 20,
+      maxZoom: 19,
     }).addTo(mapRef.current);
 
     // Fix resizing blank issue
@@ -37,13 +49,13 @@ const LiveTracking = ({ onLocationUpdate }) => {
         const { latitude, longitude } = pos.coords;
 
         const newPos = [latitude, longitude];
-        setCurrentPos(newPos);
-        onLocationUpdate({
+       onLocationUpdate({
           lat: newPos[0],
           lng: newPos[1],
         });
         // Marker handling
         if (!markerRef.current) {
+          console.log("Creating marker:", newPos);
           markerRef.current = L.marker(newPos).addTo(mapRef.current);
         } else {
           markerRef.current.setLatLng(newPos);

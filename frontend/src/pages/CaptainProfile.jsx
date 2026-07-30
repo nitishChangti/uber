@@ -1,12 +1,8 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { captainService } from "../service/captainService";
-import {
-  logout as storeCaptainLogout,
-  setEarnings,
-} from "../store/captainAuthSlice.js";
+import { logout as storeCaptainLogout } from "../store/captainAuthSlice.js";
 import { useDispatch } from "react-redux";
 export default function CaptainProfile() {
   const captain = useSelector((state) => state.captain.captainData);
