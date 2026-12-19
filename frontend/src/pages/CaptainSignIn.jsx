@@ -1,5 +1,5 @@
 import React from "react";
-import { logo } from "../assets/index";
+// import { logo } from "../assets/index";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
@@ -49,7 +49,7 @@ const CaptainSignIn = () => {
     <div className="relative min-h-screen flex flex-col  items-center bg-gradient-to-b from-white to-gray-100 px-5 py-7">
       {/* Uber Logo */}
       <div className="mb-8 w-full max-w-sm h-fit">
-        <img className="w-20 mb-5" src={logo} alt="" />
+        <img className="w-20 mb-5" src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1785074759/logo_kxrk5h.png" alt="" />
 
         <form onSubmit={handleSubmit(onSubmit)}>
           {/* Root-level error from backend */}

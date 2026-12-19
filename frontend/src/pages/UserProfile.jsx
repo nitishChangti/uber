@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { authService } from "../service/authService";
 import { logout as storeUserLogout } from "../store/authSlice";
+import { motion } from "framer-motion";
+
 export default function Profile() {
   const user = useSelector((state) => state.auth.userData);
   const navigate = useNavigate();

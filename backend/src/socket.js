@@ -70,22 +70,22 @@ export function initializeSocket(server) {
 
     socket.on("join", async (data) => {
       const { userId, userType } = data;
-      console.log("user", userId, userType);
+      // console.log("user", userId, userType);
       if (userType === "user") {
         const user = await User.findByIdAndUpdate(userId, {
           socketId: socket.id,
         });
-        console.log("updated user in socket");
+        // console.log("updated user in socket");
       } else if (userType === "captain") {
         const captain = await Captain.findByIdAndUpdate(userId, {
           socketId: socket.id,
         });
-        console.log("updated client in socket");
+        // console.log("updated client in socket");
       }
     });
 
     socket.on("update-location-captain", async (data) => {
-      console.log("data is", data);
+      // console.log("data is", data);
 
       const { userId, location } = data;
 
@@ -96,7 +96,7 @@ export function initializeSocket(server) {
 
       const [lng, lat] = location.coordinates; // GeoJSON correct order
 
-      console.log("📍 Updating captain location:", userId, { lat, lng });
+      // console.log("📍 Updating captain location:", userId, { lat, lng });
 
       try {
         const captain = await Captain.findByIdAndUpdate(
@@ -114,7 +114,7 @@ export function initializeSocket(server) {
           return console.log(`❌ Captain not found for ID: ${userId}`);
         }
 
-        console.log("✔ Updated Captain Location:", captain.location);
+        // console.log("✔ Updated Captain Location:", captain.location);
       } catch (err) {
         console.log("❌ Error updating captain location:", err);
       }

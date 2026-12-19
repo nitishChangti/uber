@@ -1,6 +1,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { captainService } from "../service/captainService";
 import { logout as storeCaptainLogout } from "../store/captainAuthSlice.js";
 import { useDispatch } from "react-redux";
@@ -52,7 +53,7 @@ export default function CaptainProfile() {
             whileTap={{ scale: 0.9 }}
             whileHover={{ scale: 1.1 }}
             transition={{ duration: 0.2 }}
-            src={`https://ui-avatars.com/api/?name=${captain?.fullName}&size=200&background=000&color=fff`}
+            src={captain?.profileImage}
             alt="profile"
             className="w-20 h-20 rounded-full shadow-md"
           />

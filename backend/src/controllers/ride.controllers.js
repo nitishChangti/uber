@@ -12,16 +12,16 @@ import Captain from "../models/Captain.models.js";
 
 // Create a new ride
 const createNewRide = asyncHandler(async (req, res, next) => {
-  console.log("Create New Ride Request Body:", req.body);
+  // console.log("Create New Ride Request Body:", req.body);
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
   }
   try {
     const { pickup, destination, vehicleType } = req.body;
-    console.log("Request Body:", req.body);
+    // console.log("Request Body:", req.body);
     const userId = req.user.id; // Extracted from JWT by verifyJWT middleware
-    console.log("User ID from JWT:", userId);
+    // // console.log("User ID from JWT:", userId);
     const ride = await createRide({
       userId,
       pickup,
@@ -31,19 +31,19 @@ const createNewRide = asyncHandler(async (req, res, next) => {
     if (!ride) {
       return res.status(400).json({ message: "Failed to create ride" });
     }
-    console.log("Ride created:", ride);
+    // // console.log("Ride created:", ride);
     res
       .status(201)
       .json(new ApiResponse(201, { ride }, "Ride created successfully", true));
-    console.log("pickup", pickup);
+    // console.log("pickup", pickup);
     const pickupCoordinated = await getCoordinatesByAddress(pickup);
-    console.log("Pickup Coordinates:", pickupCoordinated);
+    // // console.log("Pickup Coordinates:", pickupCoordinated);
     const captainsInTheRadius = await getCaptainsInTheRadius(
       pickupCoordinated.lat,
       pickupCoordinated.lng,
       150, // radius in km
     );
-    console.log("Captains in the radius:", captainsInTheRadius);
+    // // console.log("Captains in the radius:", captainsInTheRadius);
     // You can now notify these captains about the new ride request
     ride.otp = "";
 
@@ -64,10 +64,10 @@ const createNewRide = asyncHandler(async (req, res, next) => {
 });
 
 const getFareRide = asyncHandler(async (req, res) => {
-  console.log("Calculating fare", req.query);
+  // console.log("Calculating fare", req.query);
   try {
     const { pickup, destination } = req.query;
-    console.log("Pickup:", pickup, "Destination:", destination);
+    // // console.log("Pickup:", pickup, "Destination:", destination);
     if (!pickup || !destination) {
       return res
         .status(400)
@@ -76,27 +76,27 @@ const getFareRide = asyncHandler(async (req, res) => {
     // Assuming you have a function to calculate the fare
     // and it's named calculateFare (you might need to import it)
     const fare = await getFare(pickup, destination);
-    console.log("Fare calculated:", fare);
+    // // console.log("Fare calculated:", fare);
     return res
       .status(200)
       .json(
         new ApiResponse(200, { fare }, "Fare calculated successfully", true),
       );
   } catch (err) {
-    console.error(err);
+    // console.error(err);
     return res.status(500).json({ message: "Server error" });
   }
 });
 
 const confirmRide = asyncHandler(async (req, res) => {
-  console.log("Confirming ride", req.body);
+  // console.log("Confirming ride", req.body);
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
   }
   const { rideId } = req.body;
   const captain = req.captain;
-  console.log("captain is", captain);
+  // // console.log("captain is", captain);
   if (!rideId) {
     return res.status(400).json({ message: "rideId is required" });
   }
@@ -114,26 +114,26 @@ const confirmRide = asyncHandler(async (req, res) => {
   if (!ride) {
     return res.status(404).json({ message: "Ride not found" });
   }
-  console.log("ride is ", ride);
+  // // console.log("ride is ", ride);
   sendMessageToSocketId(ride.user.socketId, {
     event: "ride-confirmed",
     data: ride,
   });
-  console.log("ride confirm message is sending to user");
+  // // console.log("ride confirm message is sending to user");
   return res
     .status(200)
     .json(new ApiResponse(200, { ride }, "Ride confirmed successfully", true));
 });
 
 const startRide = asyncHandler(async (req, res) => {
-  console.log("Starting ride", req.body);
+  // // console.log("Starting ride", req.body);
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({ errors: errors.array() });
   }
   const { rideId, otp } = req.body;
   const captain = req.captain;
-  console.log("captain is", captain);
+  // // console.log("captain is", captain);
   if (!rideId || !otp) {
     return res.status(400).json({ message: "rideId and OTP are required" });
   }
@@ -155,18 +155,18 @@ const startRide = asyncHandler(async (req, res) => {
   }
   ride.status = "ongoing";
   await ride.save();
-  console.log("ride start is", ride, "....");
+  // // console.log("ride start is", ride, "....");
   sendMessageToSocketId(ride.user.socketId, {
     event: "ride-started",
     data: ride,
   });
-  console.log("ride start message is sending to user");
+  // // console.log("ride start message is sending to user");
   return res
     .status(200)
     .json(new ApiResponse(200, { ride }, "Ride started successfully", true));
 });
 const finishRide = asyncHandler(async (req, res) => {
-  console.log("Finishing ride", req.body);
+  // // console.log("Finishing ride", req.body);
 
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -216,7 +216,7 @@ const finishRide = asyncHandler(async (req, res) => {
   ride.status = "completed";
   await ride.save();
 
-  console.log("Ride finished with earnings:", ride.earning);
+  // console.log("Ride finished with earnings:", ride.earning);
 
   // ----------------------------------------------------
   // ⭐ ADD ride to user's history
@@ -227,7 +227,7 @@ const finishRide = asyncHandler(async (req, res) => {
     { new: true },
   );
 
-  console.log("Ride added to user history");
+  // console.log("Ride added to user history");
 
   // ----------------------------------------------------
   // ⭐ ADD ride to captain's history & update earnings
@@ -241,7 +241,7 @@ const finishRide = asyncHandler(async (req, res) => {
     { new: true },
   );
 
-  console.log("Ride added to captain history + earnings updated");
+  // console.log("Ride added to captain history + earnings updated");
 
   // ----------------------------------------------------
   // ⭐ Notify user through socket
@@ -251,7 +251,7 @@ const finishRide = asyncHandler(async (req, res) => {
       event: "ride-finished",
       data: ride,
     });
-    console.log("Ride finish notification sent to user");
+    // console.log("Ride finish notification sent to user");
   } catch (err) {
     console.log("Socket send error:", err);
   }
@@ -261,7 +261,7 @@ const finishRide = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, { ride }, "Ride finished successfully", true));
 });
 const getRecentRideNotifications = asyncHandler(async (req, res) => {
-  console.log("Recent ride notification controller hit");
+  // console.log("Recent ride notification controller hit");
 
   const userId = req.user._id;
 
@@ -320,7 +320,7 @@ const getRecentRideNotifications = asyncHandler(async (req, res) => {
 });
 
 const cancelRideByCaptain = asyncHandler(async (req, res) => {
-  console.log(`this is ride cancel controller for captain`);
+  // console.log(`this is ride cancel controller for captain`);
   const captainId = req.captain._id; // from captain auth middleware
   const { rideId } = req.body;
 

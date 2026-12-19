@@ -1,11 +1,12 @@
 import express from "express";
 const router = express.Router();
 import { query } from "express-validator";
-import { verifyJWT } from "../middlewares/verifyJwt.js";
+import { verifyJWT, verifyJWTOfCaptain } from "../middlewares/verifyJwt.js";
 import {
   getCoordinates,
   getDistanceTime,
   getCompleteSuggestions,
+  getCoordinatesByAddress,
 } from "../controllers/map.controllers.js";
 
 router
@@ -16,9 +17,23 @@ router
       .notEmpty()
       .withMessage("Address is required")
       .isLength({ min: 3 }),
-    verifyJWT,
+    verifyJWTOfCaptain,
     getCoordinates
   );
+
+
+router
+  .route("/get-coordinates-key")
+  .get(
+    query("address")
+      .isString()
+      .notEmpty()
+      .withMessage("Address is required")
+      .isLength({ min: 3 }),
+    verifyJWTOfCaptain,
+    getCoordinatesByAddress
+  );
+
 
 router
   .route("/get-distance-time")
@@ -48,5 +63,7 @@ router
     verifyJWT,
     getCompleteSuggestions
   );
+
+router.route("/geocode").get(verifyJWT, getCoordinatesByAddress);
 
 export default router;

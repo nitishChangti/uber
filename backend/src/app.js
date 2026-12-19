@@ -16,6 +16,7 @@ app.use(
     origin: [
       "https://uber-seven-beta.vercel.app",
       `http://localhost:5173`, // Your frontend on Vercel
+      `http://localhost:4173`, // Your frontend on Vercel
     ],
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
     allowedHeaders: ["Content-Type", "Authorization"],

@@ -31,12 +31,12 @@ const getDistanceTime = async (origin, destination) => {
       geocode(origin),
       geocode(destination),
     ]);
-    console.log(
-      "Origin Coords:",
-      originCoords,
-      "Destination Coords:",
-      destinationCoords
-    );
+    // console.log(
+    //   "Origin Coords:",
+    //   originCoords,
+    //   "Destination Coords:",
+    //   destinationCoords
+    // );
 
     // 2️⃣ Call Distance Matrix
     const matrixResp = await axios.get(
@@ -50,7 +50,7 @@ const getDistanceTime = async (origin, destination) => {
       }
     );
 
-    console.log("Distance Matrix Response:", matrixResp.data);
+    // console.log("Distance Matrix Response:", matrixResp.data);
 
     if (!matrixResp.data.distances || !matrixResp.data.durations)
       throw new Error("No distance/duration returned");
@@ -58,13 +58,13 @@ const getDistanceTime = async (origin, destination) => {
     const distance = matrixResp.data.distances[0][0]; // meters (number)
     const duration = matrixResp.data.durations[0][0]; // seconds (number)
 
-    console.log(
-      "Distance:",
-      distance,
-      "meters | Duration:",
-      duration,
-      "seconds"
-    );
+    // console.log(
+    //   "Distance:",
+    //   distance,
+    //   "meters | Duration:",
+    //   duration,
+    //   "seconds"
+    // );
     return { distance, duration };
   } catch (error) {
     console.log(error.message);
@@ -78,7 +78,7 @@ const getFare = async (pickup, destination) => {
   }
 
   const distanceTime = await getDistanceTime(pickup, destination);
-  console.log("distanceTime:", distanceTime);
+  // console.log("distanceTime:", distanceTime);
 
   const baseFare = {
     auto: 30,
@@ -116,27 +116,27 @@ const getFare = async (pickup, destination) => {
     ),
   };
 
-  console.log("Calculated fare:", fare);
+  // console.log("Calculated fare:", fare);
   return fare;
 };
 
 const createRide = async ({ userId, pickup, destination, rideType }) => {
-  console.log(
-    "Creating ride for user:",
-    userId,
-    "from",
-    pickup,
-    "to",
-    destination,
-    "with type",
-    rideType
-  );
+  // console.log(
+  //   "Creating ride for user:",
+  //   userId,
+  //   "from",
+  //   pickup,
+  //   "to",
+  //   destination,
+  //   "with type",
+  //   rideType
+  // );
   if (!userId || !pickup || !destination || !rideType) {
     throw new Error("All fields are required to create a ride");
   }
 
   const fare = await getFare(pickup, destination);
-  console.log("Fare for the ride:", fare);
+  // console.log("Fare for the ride:", fare);
   const ride = {
     user: userId, // match schema field name
     pickup,
@@ -145,9 +145,9 @@ const createRide = async ({ userId, pickup, destination, rideType }) => {
     otp: Math.floor(1000 + Math.random() * 9000), // 4-digit OTP
   };
 
-  console.log("Creating ride with data:", ride);
+  // console.log("Creating ride with data:", ride);
   const createdRide = await Ride.create(ride);
-  console.log("Ride created successfully:", createdRide);
+  // console.log("Ride created successfully:", createdRide);
   return createdRide;
 };
 

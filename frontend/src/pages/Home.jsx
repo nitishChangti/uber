@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useReducer } from "react";
-import { logo } from "../assets/index";
+// import { logo } from "../assets/index";
 import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -391,7 +391,7 @@ const Home = () => {
       </div>
 
       <div className="absolute top-7 w-full px-7 flex justify-between">
-        <img className="w-25" src={logo} alt="" />
+        <img className="w-25" src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1785074759/logo_kxrk5h.png" alt="" />
         <div
           onClick={() => navigate("/profile")}
           className="bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-md"

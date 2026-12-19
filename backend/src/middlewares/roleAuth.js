@@ -5,13 +5,13 @@ import { ApiError } from "../utils/ApiError.js";
 import BlackListToken from "../models/blackListToken.models.js";
 const authorization = (allowedRoles) => {
   return async (req, res, next) => {
-    console.log(
-      allowedRoles,
-      allowedRoles.includes("captain"),
-      allowedRoles.includes("user")
-    );
+    // console.log(
+    //   allowedRoles,
+    //   allowedRoles.includes("captain"),
+    //   allowedRoles.includes("user")
+    // );
     try {
-      console.log("req of cookies", req.cookies);
+      // console.log("req of cookies", req.cookies);
       // Get token from cookie or Authorization header (remove "Bearer " prefix)
       const token =
         req.cookies?.accessToken ||
@@ -21,7 +21,7 @@ const authorization = (allowedRoles) => {
         return res.status(401).json(new ApiError(401, "Unauthorized request"));
       }
 
-      console.log("token is", token);
+      // // console.log("token is", token);
       // Check if token is blacklisted
       const isBlacklisted = await BlackListToken.findOne({ token });
       if (isBlacklisted) {
@@ -29,7 +29,7 @@ const authorization = (allowedRoles) => {
       }
       // Verify token
       const decodedToken = Jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-      console.log("decoded token is", decodedToken);
+      // // console.log("decoded token is", decodedToken);
 
       if (allowedRoles.includes("user")) {
         const user = await User.findById(decodedToken?.userId).select(
@@ -41,10 +41,10 @@ const authorization = (allowedRoles) => {
             .json(new ApiError(401, "Invalid Access Token"));
         }
         req.user = user;
-        console.log(
-          "here authorization is done based on roles provided access to the route",
-          user
-        );
+        // console.log(
+        //   "here authorization is done based on roles provided access to the route",
+        //   user
+        // );
         if (!allowedRoles.includes(user.role)) {
           return res.status(403).json(new ApiError(403, "Forbidden"));
         }
@@ -58,10 +58,10 @@ const authorization = (allowedRoles) => {
             .json(new ApiError(401, "Invalid Access Token"));
         }
         req.captain = captain;
-        console.log(
-          "here authorization is done based on roles provided access to the route",
-          req.captain
-        );
+        // console.log(
+        //   "here authorization is done based on roles provided access to the route",
+        //   req.captain
+        // );
         // if (!allowedRoles.includes(captain.role)) {
         //     return res.status(403).json(
         //         new ApiError(403, "Forbidden")
@@ -73,6 +73,7 @@ const authorization = (allowedRoles) => {
       next();
     } catch (error) {
       console.error(error);
+      // console.error(error);
       return res.status(500).json({ message: "Internal server error" });
     }
   };

@@ -1,14 +1,25 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setCaptain } from "../store/captainAuthSlice";
+import { motion } from "framer-motion";
 
 export default function CaptainEditProfile() {
   const captain = useSelector((state) => state.captain.captainData);
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+const [selectedImage, setSelectedImage] = useState(null);
+
+const [previewImage, setPreviewImage] = useState(
+  captain?.profileImage 
+);
+
+const fileInputRef = useRef(null);
+
+
   const [form, setForm] = useState({
     fullName: captain?.fullName || "",
     email: captain?.email || "",
@@ -19,34 +30,59 @@ export default function CaptainEditProfile() {
     capacity: captain?.vehicle?.capacity || "",
   });
 
+
+const handleImageChange = (e) => {
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  setSelectedImage(file);
+
+  setPreviewImage(URL.createObjectURL(file));
+};
+
+
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  async function saveHandler() {
-    try {
-      console.log(form);
-      const res = await axios.put(
-        `${import.meta.env.VITE_BASE_URL}/captains/update-profile`,
-        form,
-        { withCredentials: true }
-      );
+ async function saveHandler() {
+  try {
+    const formData = new FormData();
 
-      if (res.status === 200) {
-        // UPDATE REDUX STORE
-        // console.log("res", res.data.data);
-        const updatedCaptain = res.data.data;
-        dispatch(setCaptain(updatedCaptain));
+    // Basic Details
+    formData.append("fullName", form.fullName);
+    formData.append("email", form.email);
+    formData.append("phone", form.phone);
 
-        // console.log("Profile Updated Successfully");
-        navigate("/captain-profile");
-      }
-    } catch (error) {
-      console.error("Profile update failed:", error);
-      // alert("Profile update failed. Try again.");
-      // console.log("Profile update failed. Try again.");
+    // Vehicle Details
+    formData.append("vehicleType", form.vehicleType);
+    formData.append("color", form.color);
+    formData.append("plate", form.plate);
+    formData.append("capacity", form.capacity);
+
+    // Profile Image (Optional)
+    if (selectedImage) {
+      formData.append("profileImage", selectedImage);
     }
+
+    const res = await axios.put(
+      `${import.meta.env.VITE_BASE_URL}/captains/update-profile`,
+      formData,
+      {
+        withCredentials: true,
+      }
+    );
+
+    if (res.status === 200) {
+      dispatch(setCaptain(res.data.data));
+      navigate("/captain-profile");
+    }
+  } catch (error) {
+    console.error("Profile update failed:", error);
   }
+}
 
   const cardAnim = { type: "spring", stiffness: 180 };
 
@@ -73,12 +109,36 @@ export default function CaptainEditProfile() {
           transition={cardAnim}
           className="flex flex-col items-center mt-3 mb-5"
         >
-          <motion.img
+          {/* <motion.img
             whileHover={{ scale: 1.08 }}
             transition={{ duration: 0.2 }}
             src={`https://ui-avatars.com/api/?name=${captain?.fullName}&size=200&background=000&color=fff`}
             className="w-24 h-24 rounded-full shadow-md border-2 border-white"
+          /> */}
+          <motion.img
+            whileHover={{ scale: 1.08 }}
+            transition={{ duration: 0.2 }}
+            src={previewImage}
+            alt="Captain Profile"
+            className="w-28 h-28 rounded-full object-cover border-2 border-white shadow-md"
           />
+
+          <button
+            type="button"
+              onClick={() => fileInputRef.current.click()}
+            className="mt-3 text-sm text-blue-600"
+          >
+            Change Profile Photo
+          </button>
+
+          <input
+  ref={fileInputRef}
+  type="file"
+  accept="image/*"
+  hidden
+  onChange={handleImageChange}
+/>
+
           <p className="mt-2 text-gray-600 text-sm">Update your information</p>
         </motion.div>
 

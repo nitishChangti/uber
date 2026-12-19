@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import "remixicon/fonts/remixicon.css";
-import { logo } from "../assets/index";
+// import { logo } from "../assets/index";
 import CaptainDetails from "../components/CaptainDetails";
 import RidePopUp from "../components/RidePopUp";
 import ConfirmRidePopUp from "../components/ConfirmRidePopUp";
@@ -125,7 +125,7 @@ const CaptainHome = () => {
       )}
       <div className="fixed flex items-center justify-between top-5 px-5 w-full z-[999]">
         <div className="w-20 left-7">
-          <img className="" src={logo} alt="" />
+          <img className="" src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1785074759/logo_kxrk5h.png" alt="" />
         </div>
         {/* Profile Button */}
         <div

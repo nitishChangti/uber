@@ -12,6 +12,7 @@ const ConfirmRidePopUp = ({
   const navigate = useNavigate();
 
   const submitHander = async (e) => {
+    // // console.log('submit handler called');
     e.preventDefault();
     const [pickupCoords, destinationCoords] = await Promise.all([
       getCoordinatesByAddress(ride.pickup),
@@ -48,33 +49,59 @@ const ConfirmRidePopUp = ({
     }
   };
 
-  async function getCoordinatesByAddress(address) {
-    if (!address) throw new Error("Address is required");
-
-    const options = {
-      method: "GET",
-      url: "https://trueway-geocoding.p.rapidapi.com/Geocode",
-      params: { address },
-      headers: {
-        "X-RapidAPI-Key": `${import.meta.env.VITE_RAPIDAPI_KEY}`,
-        "X-RapidAPI-Host": "trueway-geocoding.p.rapidapi.com",
-      },
-    };
-
-    try {
-      const response = await axios.request(options);
-
-      if (response.data.results?.length > 0) {
-        const loc = response.data.results[0].location;
-        return { lat: loc.lat, lng: loc.lng };
-      } else {
-        return null;
-      }
-    } catch (error) {
-      console.error("Geocoding Error:", error);
-      return null;
-    }
+async function getCoordinatesByAddress(address) {
+  // // console.log('func called');
+  if (!address) {
+    throw new Error("Address is required");
   }
+
+  try {
+    const response = await axios.get(
+      `${import.meta.env.VITE_BASE_URL}/maps/get-coordinates-key`,
+      {
+        params: {
+          address,
+        },
+        withCredentials: true,
+      }
+    );
+    // console.log("Geocoding response:", response.data);
+    return response.data.data;
+  } catch (error) {
+    console.error("Geocoding Error:", error);
+    return null;
+  }
+} 
+
+  // async function getCoordinatesByAddress(address) {
+  //   if (!address) throw new Error("Address is required");
+
+  //   const options = {
+  //     method: "GET",
+  //     url: "https://trueway-geocoding.p.rapidapi.com/Geocode",
+  //     params: { address },
+  //     headers: {
+  //       "X-RapidAPI-Key": `${import.meta.env.VITE_RAPIDAPI_KEY}`,
+  //       "X-RapidAPI-Host": "trueway-geocoding.p.rapidapi.com",
+  //     },
+  //   };
+
+  //   try {
+  //     const response = await axios.request(options);
+
+  //     if (response.data.results?.length > 0) {
+  //       const loc = response.data.results[0].location;
+  //       return { lat: loc.lat, lng: loc.lng };
+  //     } else {
+  //       return null;
+  //     }
+  //   } catch (error) {
+  //     console.error("Geocoding Error:", error);
+  //     return null;
+  //   }
+  // }
+
+
   const cancelRide = async () => {
     try {
       await axios.post(

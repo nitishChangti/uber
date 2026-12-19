@@ -1,10 +1,9 @@
-import dotenv from "dotenv";
-
+import "dotenv/config";
 // dotenv.config({
 //     path: '../.env'
 // });
 
-dotenv.config(); // Automatically loads environment variables from .env file
+// dotenv.config(); // Automatically loads environment variables from .env file
 
 import connectDB from "./db/index.js";
 import http from "http";

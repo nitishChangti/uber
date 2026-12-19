@@ -1,6 +1,6 @@
 import React from "react";
-import { driverPersonImg } from "../assets/index";
 import { useSelector } from "react-redux";
+
 function CaptainDetails() {
   const captain = useSelector((state) => state?.captain);
   const captainData = captain?.captainData;
@@ -16,7 +16,7 @@ function CaptainDetails() {
           <div className="flex items-center gap-5 px-5 py-1">
             <img
               className=" object-cover w-12 h-12 rounded-full"
-              src={driverPersonImg}
+              src={captain?.captainData?.profileImage}
               alt=""
             />
             <h1 className="text-xl font-semibold">{captainData.fullName}</h1>

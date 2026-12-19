@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { logo } from "../assets";
+// import { logo } from "../assets";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import FinishRide from "../components/FinishRide";
@@ -245,7 +245,7 @@ const CaptainRiding = () => {
       {/* Header */}
       <div className="fixed flex items-center justify-between top-5 px-5 w-full z-[9999]">
         <div className="w-20 left-7">
-          <img src={logo} alt="" />
+          <img src="https://res.cloudinary.com/dp5h93ygt/image/upload/v1785074759/logo_kxrk5h.png" alt="" />
         </div>
         <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-gray-600">
           <i className="text-2xl ri-login-box-line"></i>

@@ -23,8 +23,8 @@ const generateAccessAndRefereshTokens = async (userId) => {
 };
 
 const registerUser = asyncHandler(async (req, res) => {
-  console.log("this is a controller of user register");
-  console.log(req.body);
+  // console.log("this is a controller of user register");
+  // console.log(req.body);
   const { username, email, password, phone } = req.body;
   if (!username || !email || !password) {
     throw new ApiError(400, "Name, email and password are required");
@@ -76,7 +76,7 @@ const registerUser = asyncHandler(async (req, res) => {
 });
 
 const loginUser = asyncHandler(async (req, res) => {
-  console.log("this is a controller of user login");
+  // console.log("this is a controller of user login");
   const { email, password } = req.body;
   if (!email || !password) {
     throw new ApiError(400, "Email and password are required");
@@ -96,7 +96,7 @@ const loginUser = asyncHandler(async (req, res) => {
   const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(
     user._id
   );
-  console.log("access token is ", accessToken);
+  // console.log("access token is ", accessToken);
   if (!accessToken || !refreshToken) {
     throw new ApiError(500, "Something went wrong while generating tokens");
   }
@@ -143,31 +143,31 @@ const getUserProfile = asyncHandler(async (req, res) => {
 });
 
 const logoutUser = asyncHandler(async (req, res) => {
-  console.log("this is a controller of logout user");
+  // console.log("this is a controller of logout user");
 
   // 1️⃣ Remove refreshToken from user
-  console.log("before user update");
+  // console.log("before user update");
   const updatedUser = await User.findByIdAndUpdate(
     req.user?._id,
     { $unset: { refreshToken: 1 } },
     { new: true }
   );
-  console.log("after user update", updatedUser);
+  // console.log("after user update", updatedUser);
 
   // 2️⃣ Blacklist current access token
   const token = req.header("Authorization")?.replace("Bearer ", "").trim();
-  console.log("token from header:", token);
+  // console.log("token from header:", token);
 
   if (token) {
-    console.log("before blacklist");
+    // console.log("before blacklist");
     try {
       await BlackListToken.create({ token });
-      console.log("after blacklist (inserted new)");
+      // console.log("after blacklist (inserted new)");
     } catch (err) {
       if (err.code === 11000) {
         console.warn("Token already blacklisted");
       } else {
-        console.error("Error blacklisting token:", err.message);
+        // console.error("Error blacklisting token:", err.message);
         return res
           .status(500)
           .json({ message: "Token blacklist failed", error: err.message });
@@ -184,7 +184,7 @@ const logoutUser = asyncHandler(async (req, res) => {
     httpOnly: true,
     secure: true,
   };
-  console.log("finally user logged out");
+  // console.log("finally user logged out");
   return res
     .status(200)
     .clearCookie("accessToken", options)
@@ -206,16 +206,16 @@ const getCurrentUserData = asyncHandler(async (req, res) => {
 });
 
 const getUserRideHistory = asyncHandler(async (req, res) => {
-  console.log(` this is a controller of get user ride history`);
+  // console.log(` this is a controller of get user ride history`);
   const userId = req.user._id;
-  console.log("user is ", userId);
+  // console.log("user is ", userId);
   const user = await User.findById(userId).populate({
     path: "rideHistory",
     populate: [{ path: "captain", select: "fullName phone vehicle" }],
     options: { sort: { createdAt: -1 } },
   });
 
-  console.log("user history", user);
+  // console.log("user history", user);
   return res
     .status(200)
     .json(
@@ -261,6 +261,10 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     );
 });
 
+const respondRapidApiKey = asyncHandler(async(req,res)=>{
+  return res.status(200).json(new ApiResponse(200,{rapidApiKey:process.env.RAPID_API_KEY},"Rapid API Key fetched successfully",true))
+})
+
 export {
   registerUser,
   loginUser,
@@ -269,4 +273,5 @@ export {
   getCurrentUserData,
   getUserRideHistory,
   updateUserProfile,
+  respondRapidApiKey
 };

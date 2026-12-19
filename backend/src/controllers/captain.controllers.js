@@ -4,17 +4,20 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiRes.js";
 import { validationResult } from "express-validator";
 import Ride from "../models/ride.models.js";
+import { uploadOnCloudinary } from "../utils/cloudinary.js";
+
+
 const generateAccessAndRefereshTokens = async (userId) => {
   try {
     const captain = await Captain.findById(userId);
-    console.log("captain found by id ", captain);
+    // console.log("captain found by id ", captain);
     const accessToken = captain.generateAccessToken();
-    console.log("access token is create", accessToken);
+    // console.log("access token is create", accessToken);
     const refreshToken = captain.generateRefreshToken();
-    console.log("generating refresh token", refreshToken);
+    // console.log("generating refresh token", refreshToken);
     captain.refreshToken = refreshToken;
     await captain.save({ validateBeforeSave: false });
-    console.log("stored in cap", captain);
+    // console.log("stored in cap", captain);
     return { accessToken, refreshToken };
   } catch (error) {
     throw new ApiError(
@@ -25,9 +28,9 @@ const generateAccessAndRefereshTokens = async (userId) => {
 };
 
 const registerCaptain = asyncHandler(async (req, res) => {
-  console.log("this is a controller of captain register");
+  // console.log("this is a controller of captain register");
   const { fullName, email, password, phone, vehicle } = req.body;
-  console.log(req.body, vehicle);
+  // console.log(req.body, vehicle);
   // ✅ 1. Validate required fields
   if (!fullName || !email || !password || !phone || !vehicle) {
     throw new ApiError(
@@ -39,18 +42,18 @@ const registerCaptain = asyncHandler(async (req, res) => {
   // ✅ 2. Validate input errors (if using express-validator)
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    console.log(errors.array()[0].msg);
+    // console.log(errors.array()[0].msg);
     throw new ApiError(400, errors.array()[0].msg);
   }
-  console.log(vehicle);
+  // console.log(vehicle);
   // ✅ 3. Check if captain already exists
   const existingCaptain = await Captain.findOne({ email });
   if (existingCaptain) {
     throw new ApiError(400, "Captain with this email already exists");
   }
-  console.log("captain doesnot exists", existingCaptain);
+  // console.log("captain doesnot exists", existingCaptain);
 
-  console.log("Creating captain...");
+  // console.log("Creating captain...");
   // ✅ 4. Create new captain — password will be hashed in schema pre-save hook
   const captain = await Captain.create({
     fullName,
@@ -58,29 +61,30 @@ const registerCaptain = asyncHandler(async (req, res) => {
     password,
     phone,
     vehicle,
+     profileImage: process.env.DEFAULT_CAPTAIN_PROFILE_IMAGE,
   });
-  console.log("Created:", captain);
+  // console.log("Created:", captain);
 
-  console.log("captain created", captain);
+  // console.log("captain created", captain);
   if (!captain) {
     throw new ApiError(500, "Something went wrong while creating captain");
   }
 
-  console.log("Generating tokens...");
+  // console.log("Generating tokens...");
   // ✅ 5. Generate tokens
   const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(
     captain._id
   );
-  console.log("Tokens:", accessToken, refreshToken);
+  // console.log("Tokens:", accessToken, refreshToken);
   // ✅ 6. Save refresh token in DB
-  captain.refreshToken = refreshToken;
-  await captain.save({ validateBeforeSave: false });
+  // captain.refreshToken = refreshToken;
+  // await captain.save({ validateBeforeSave: false });
 
   // ✅ 7. Remove sensitive fields for response
   const createdCaptain = await Captain.findById(captain._id).select(
     "-password -refreshToken"
   );
-  console.log("created captain is", createdCaptain);
+  // console.log("created captain is", createdCaptain);
   if (!createdCaptain) {
     throw new ApiError(
       500,
@@ -112,9 +116,9 @@ const registerCaptain = asyncHandler(async (req, res) => {
 });
 
 const loginCaptain = asyncHandler(async (req, res) => {
-  console.log("this is a controller of captain login");
+  // console.log("this is a controller of captain login");
   const { email, password } = req.body;
-  console.log(req.body);
+  // console.log(req.body);
 
   // ✅ 1. Validate required fields
   if (!email || !password) {
@@ -132,21 +136,21 @@ const loginCaptain = asyncHandler(async (req, res) => {
   if (!captain) {
     throw new ApiError(404, "Captain not found");
   }
-  console.log("captain", captain, captain._id);
+  // console.log("captain", captain, captain._id);
   // ✅ 3. Validate password
   const isValidPassword = await captain.isPasswordCorrect(password);
   if (!isValidPassword) {
     throw new ApiError(401, "Invalid password");
   }
-  console.log("valid pass", isValidPassword);
-  console.log("captain id", captain._id);
+  // console.log("valid pass", isValidPassword);
+  // console.log("captain id", captain._id);
   // ✅ 4. Generate tokens
   const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(
     captain._id
   );
-  console.log("accessTOKEN", accessToken);
-  console.log("refreshTOKEN", refreshToken);
-  console.log(accessToken, refreshToken);
+  // console.log("accessTOKEN", accessToken);
+  // console.log("refreshTOKEN", refreshToken);
+  // console.log(accessToken, refreshToken);
   // ✅ 5. Save refresh token in DB
   captain.refreshToken = refreshToken;
   await captain.save({ validateBeforeSave: false });
@@ -266,7 +270,7 @@ const profileCaptain = asyncHandler(async (req, res) => {
 });
 
 const logOutCaptain = asyncHandler(async (req, res) => {
-  console.log("this is a controller of captain logout");
+  // console.log("this is a controller of captain logout");
   const captain = req.captain;
   // ✅ 1. Remove refresh token from DB
   captain.refreshToken = undefined;
@@ -290,7 +294,7 @@ const logOutCaptain = asyncHandler(async (req, res) => {
 });
 
 const getCurrentCaptainData = asyncHandler(async (req, res) => {
-  console.log("this is a controller of captain getcurrentuser data");
+  // console.log("this is a controller of captain getcurrentuser data");
 
   const user = req.captain;
   if (!user) {
@@ -324,7 +328,7 @@ const updateCaptainProfile = asyncHandler(async (req, res) => {
     password,
   } = req.body;
 
-  console.log("req body of update cap", req.body);
+  // console.log("req body of update cap", req.body);
 
   // Basic validations
   if (!fullName || !phone || !email) {
@@ -354,7 +358,22 @@ const updateCaptainProfile = asyncHandler(async (req, res) => {
     updateData.password = hashedPassword;
   }
 
-  console.log("updateData is", updateData);
+  // console.log("updateData is", updateData);
+
+// Profile image upload (optional)
+  if (req.file) {
+    // console.log(req.file);
+    const uploadedImage = await uploadOnCloudinary(req.file.path);
+
+    if (!uploadedImage) {
+      throw new ApiError(500, "Failed to upload profile image");
+    }
+
+    updateData.profileImage = uploadedImage.secure_url;
+  }
+
+  // console.log("updateData:", updateData);
+
 
   // Update captain
   const updatedCaptain = await Captain.findByIdAndUpdate(
@@ -367,7 +386,7 @@ const updateCaptainProfile = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Captain not found");
   }
 
-  console.log("updatedCap data is", updatedCaptain);
+  // console.log("updatedCap data is", updatedCaptain);
 
   return res
     .status(200)
@@ -382,9 +401,9 @@ const updateCaptainProfile = asyncHandler(async (req, res) => {
 });
 
 const getCaptainEarnings = asyncHandler(async (req, res) => {
-  console.log(`this is controller of get captain earnings`);
+  // console.log(`this is controller of get captain earnings`);
   const captainId = req.captain._id;
-  console.log("cap is ", captainId);
+  // console.log("cap is ", captainId);
   // Fetch all rides of captain with earning data
   const rides = await Ride.find({
     captain: captainId,

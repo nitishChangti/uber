@@ -2,6 +2,7 @@ import express from "express";
 const router = express.Router();
 import { body } from "express-validator";
 import { authorization } from "../middlewares/roleAuth.js";
+import upload from '../middlewares/multer.middlewares.js';
 import {
   registerCaptain,
   loginCaptain,
@@ -12,6 +13,7 @@ import {
   getCaptainEarnings,
   getCaptainRideHistory,
 } from "../controllers/captain.controllers.js";
+
 router.route("/register").post(
   [
     body("fullName").notEmpty().withMessage("Username is required"),
@@ -54,7 +56,9 @@ router.route("/logout").get(authorization("captain"), logOutCaptain);
 
 router
   .route("/update-profile")
-  .put(authorization("captain"), updateCaptainProfile);
+  .put(authorization("captain"), 
+  upload.single("profileImage"),
+  updateCaptainProfile);
 
 router.route("/earnings").get(authorization("captain"), getCaptainEarnings);
 

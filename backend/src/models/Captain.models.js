@@ -29,6 +29,10 @@ const CaptainSchema = new mongoose.Schema(
       trim: true,
       match: /^\+?[1-9]\d{1,14}$/,
     },
+    profileImage: {
+  type: String,
+  default: "",
+},
     socketId: {
       type: String,
       unique: true,

@@ -30,7 +30,10 @@ import {
   getCurrentUserData,
   getUserRideHistory,
   updateUserProfile,
+  respondRapidApiKey
 } from "../controllers/user.controllers.js";
+
+
 import { verifyJWT } from "../middlewares/verifyJwt.js";
 import { authorization } from "../middlewares/roleAuth.js";
 router
@@ -67,4 +70,5 @@ router.route("/ride-history").get(verifyJWT, getUserRideHistory);
 
 router.route("/update-profile").put(verifyJWT, updateUserProfile);
 
+router.route('/rpak').post(verifyJWT,respondRapidApiKey)
 export default router;

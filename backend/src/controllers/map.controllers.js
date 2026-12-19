@@ -191,8 +191,6 @@ const getCoordinates = asyncHandler(async (req, res) => {
     console.log("API Response:", response.data);
     if (response.data.results && response.data.results.length > 0) {
       const location = response.data.results[0].location;
-      const coordinates = { lat: location.lat, lng: location.lng };
-      console.log("Coordinates:", coordinates);
       return res
         .status(200)
         .json(
@@ -216,7 +214,7 @@ const getCoordinates = asyncHandler(async (req, res) => {
 
 // ✅ Get Distance & Time
 const getDistanceTime = asyncHandler(async (req, res) => {
-  console.log("getDistanceTime called");
+  // console.log("getDistanceTime called");
   const errors = validationResult(req);
   if (!errors.isEmpty())
     return res
@@ -224,7 +222,7 @@ const getDistanceTime = asyncHandler(async (req, res) => {
       .json(new ApiResponse(400, {}, errors.array(), false));
 
   const { origin, destination } = req.query;
-  console.log("Origin:", origin, "Destination:", destination);
+  // console.log("Origin:", origin, "Destination:", destination);
   if (!origin || !destination)
     throw new ApiError(400, "Origin and Destination are required");
 
@@ -249,12 +247,12 @@ const getDistanceTime = asyncHandler(async (req, res) => {
 
     const originCoords = await geocode(origin);
     const destinationCoords = await geocode(destination);
-    console.log(
-      "Origin Coords:",
-      originCoords,
-      "Destination Coords:",
-      destinationCoords
-    );
+    // console.log(
+    //   "Origin Coords:",
+    //   originCoords,
+    //   "Destination Coords:",
+    //   destinationCoords
+    // );
     // 2️⃣ Call Distance Matrix with coordinates
     const matrixResp = await axios.get(
       "https://trueway-matrix.p.rapidapi.com/CalculateDrivingMatrix",
@@ -267,15 +265,15 @@ const getDistanceTime = asyncHandler(async (req, res) => {
       }
     );
     if (!matrixResp) {
-      console.log("No response from Distance Matrix API", matrixResp);
+      // console.log("No response from Distance Matrix API", matrixResp);
     }
-    console.log("Distance Matrix Response:", matrixResp.data);
+    // console.log("Distance Matrix Response:", matrixResp.data);
     if (!matrixResp.data.distances || !matrixResp.data.durations)
       throw new Error("No distance/duration returned");
 
     const distance = matrixResp.data.distances[0][0] + " meters";
     const duration = Math.round(matrixResp.data.durations[0][0] / 60) + " mins";
-    console.log("Distance:", distance, "Duration:", duration);
+    // console.log("Distance:", distance, "Duration:", duration);
     return res
       .status(200)
       .json(
@@ -287,7 +285,7 @@ const getDistanceTime = asyncHandler(async (req, res) => {
         )
       );
   } catch (error) {
-    console.log(error.message);
+    // console.log(error.message);
     return res
       .status(404)
       .json(
@@ -298,7 +296,7 @@ const getDistanceTime = asyncHandler(async (req, res) => {
 
 // ✅ Get Autocomplete Suggestions
 const getCompleteSuggestions = asyncHandler(async (req, res) => {
-  console.log("getCompleteSuggestions called");
+  // // console.log("getCompleteSuggestions called");
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res
@@ -307,7 +305,7 @@ const getCompleteSuggestions = asyncHandler(async (req, res) => {
   }
 
   const { input } = req.query;
-  console.log("Input:", input);
+  // // console.log("Input:", input);
   if (!input) throw new ApiError(400, "Input or query is required");
 
   try {
@@ -321,10 +319,10 @@ const getCompleteSuggestions = asyncHandler(async (req, res) => {
       },
     };
 
-    console.log("Request Options:", options);
+    // console.log("Request Options:", options);
     const response = await axios.request(options);
 
-    console.log("API Response:", response.data);
+    // console.log("API Response:", response.data);
     if (response.data.results && response.data.results.length > 0) {
       const suggestions = response.data.results.map((p) => ({
         name: p.name,
@@ -332,7 +330,7 @@ const getCompleteSuggestions = asyncHandler(async (req, res) => {
         place_id: p.place_id,
         location: p.location,
       }));
-      console.log("Suggestions:", suggestions);
+      // console.log("Suggestions:", suggestions);
       return res
         .status(200)
         .json(
@@ -356,7 +354,7 @@ const getCompleteSuggestions = asyncHandler(async (req, res) => {
         );
     }
   } catch (error) {
-    console.log(error.response?.status, error.response?.data || error.message);
+    // console.log(error.response?.status, error.response?.data || error.message);
     return res
       .status(404)
       .json(new ApiResponse(404, {}, "Unable to fetch suggestions", false));
@@ -387,9 +385,62 @@ const getCaptainsInTheRadius = async (lat, lng, radius) => {
   return captains;
 };
 
+
+const getCoordinatesByAddress = asyncHandler(async (req, res) => {
+  const { address } = req.query;
+  // console.log('get coordinat by address');
+  // Validate address
+  if (!address || !address.trim()) {
+    throw new ApiError(400, "Address is required");
+  }
+
+  // Call RapidAPI from backend
+  const response = await axios.get(
+    "https://trueway-geocoding.p.rapidapi.com/Geocode",
+    {
+      params: {
+        address: address.trim(),
+      },
+      headers: {
+        "X-RapidAPI-Key": process.env.RAPID_API_KEY,
+        "X-RapidAPI-Host": "trueway-geocoding.p.rapidapi.com",
+      },
+    }
+  );
+
+  // Extract coordinates
+  const location = response.data.results?.[0]?.location;
+
+  if (!location) {
+    return res.status(200).json(
+      new ApiResponse(
+        200,
+        null,
+        "No coordinates found for this address",
+        true
+      )
+    );
+  }
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      {
+        lat: location.lat,
+        lng: location.lng,
+      },
+      "Coordinates fetched successfully",
+      true
+    )
+  );
+});
+
+
+
 export {
   getCoordinates,
   getDistanceTime,
   getCompleteSuggestions,
   getCaptainsInTheRadius,
+  getCoordinatesByAddress,
 };
